@@ -1,0 +1,2078 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head>
+<body>
+<title>محاكي الاعتراض الصاروخي</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* لوحة تحكم ليلية بطابع غرفة عمليات: لوح جانبي للمعاملات + مسرح ثلاثي الأبعاد + تبويبات للنتائج */
+:root{
+  --bg:#0a1019; --panel:#111a27; --raise:#172334; --line:#24344a; --fg:#e6edf6; --muted:#8a9bb2;
+  --tgt:#ff7a45; --int:#38c6e8; --frag:#ffc24d; --ok:#4ad295; --bad:#ff5c6c; --accent:#8fb4ff;
+  --f-ui:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--f-ui);font-size:14px;line-height:1.5}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 40px;max-width:1600px;margin:0 auto}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:12px}
+header.top h1{font-size:20px;font-weight:700;margin:0;text-wrap:balance}
+header.top p{margin:0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.main{min-width:0;display:flex;flex-direction:column;gap:14px}
+aside.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:10px;max-height:calc(100vh - 20px);display:flex;flex-direction:column}
+.panel-scroll{overflow-y:auto;flex:1}
+.panel-actions{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--raise);flex-wrap:wrap}
+details.grp{border-bottom:1px solid var(--line)}
+details.grp>summary{cursor:pointer;list-style:none;padding:11px 14px;font-weight:600;display:flex;align-items:center;gap:8px}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary::after{content:"";margin-inline-start:auto;width:7px;height:7px;border-inline-end:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+details.grp[open]>summary::after{transform:rotate(-135deg)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.fields{padding:2px 14px 14px;display:flex;flex-direction:column;gap:11px}
+.f label{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:3px}
+.f label b{color:var(--fg);font-weight:500}
+.f .row{display:flex;gap:8px;align-items:center}
+.f input[type=range]{flex:1;min-width:0;accent-color:var(--accent);direction:ltr}
+.f input[type=number]{width:84px;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:4px 6px;font-family:var(--f-num);font-size:12.5px;direction:ltr;text-align:left}
+.f .unit{font-family:var(--f-num);font-size:11px;color:var(--muted);min-width:34px}
+.f .hint{font-size:11.5px;color:var(--muted);margin-top:2px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer}
+.chk input{margin-top:3px;accent-color:var(--accent)}
+select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-family:var(--f-ui);font-size:13px;width:100%}
+button{font-family:var(--f-ui);font-size:13px;border-radius:7px;border:1px solid var(--line);background:var(--raise);color:var(--fg);padding:7px 12px;cursor:pointer;font-weight:500}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:#08111f;border-color:var(--accent);font-weight:600}
+button.fire{background:var(--int);color:#06202a;border-color:var(--int);font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+.stage{position:relative;background:#070c14;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:min(64vh,640px);min-height:380px}
+#view{position:absolute;inset:0}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-130%);font-size:11.5px;white-space:nowrap;padding:2px 7px;border-radius:4px;background:rgba(8,14,24,.82);border:1px solid var(--line);color:var(--fg)}
+.lbl small{font-family:var(--f-num);color:var(--muted);font-size:10.5px}
+.hud{position:absolute;top:10px;inset-inline-start:10px;background:rgba(8,14,24,.85);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;min-width:210px;pointer-events:none}
+.hud .st{font-weight:700;margin-bottom:4px}
+.hud table{border-collapse:collapse;font-family:var(--f-num);font-size:11.5px}
+.hud td{padding:1px 0}.hud td:last-child{direction:ltr;text-align:right}.hud td:first-child{color:var(--muted);font-family:var(--f-ui);padding-inline-end:12px}
+.views{position:absolute;top:10px;inset-inline-end:10px;display:flex;flex-direction:column;gap:5px}
+.views button{font-size:11.5px;padding:4px 9px;background:rgba(8,14,24,.85)}
+.views button.on{border-color:var(--accent);color:var(--accent)}
+.legend{position:absolute;bottom:10px;inset-inline-start:10px;display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);background:rgba(8,14,24,.8);padding:4px 9px;border-radius:6px;pointer-events:none}
+.legend span{display:flex;align-items:center;gap:5px}
+.busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(7,12,20,.55);font-weight:600}
+.timeline{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.timeline input[type=range]{flex:1 1 240px;min-width:0;accent-color:var(--frag);direction:ltr}
+.tclock{font-family:var(--f-num);font-size:13px;min-width:120px;direction:ltr;text-align:center}
+.speeds{display:flex;gap:4px;flex-wrap:wrap}
+.speeds button{padding:4px 8px;font-family:var(--f-num);font-size:12px}
+.speeds button.on{border-color:var(--frag);color:var(--frag)}
+.tabs{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabbar{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabbar button{border:0;border-radius:0;background:none;padding:11px 16px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabbar button.on{color:var(--fg);border-bottom-color:var(--accent)}
+.tabpane{padding:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.card{background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.card h4{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.02em}
+.card .big{font-family:var(--f-num);font-size:20px;font-weight:500;direction:ltr;text-align:right}
+.card .sub{font-size:12px;color:var(--muted);font-family:var(--f-num);direction:ltr;text-align:right}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:13px}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:12.5px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-family:var(--f-num);direction:ltr;text-align:right}
+.tblwrap{overflow-x:auto;max-height:460px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+table.data{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+table.data th{position:sticky;top:0;background:var(--raise);text-align:right;padding:7px 9px;font-weight:600;color:var(--muted);white-space:nowrap;cursor:pointer;border-bottom:1px solid var(--line)}
+table.data td{padding:5px 9px;border-bottom:1px solid var(--line);font-family:var(--f-num);white-space:nowrap}
+table.data tr.far td{background:color-mix(in srgb,var(--frag) 14%,transparent)}
+table.data tr.near td{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+table.data tr:hover td{background:var(--raise)}
+.tag{font-family:var(--f-ui);font-size:11px;padding:1px 7px;border-radius:4px}
+.tag.T{color:var(--tgt);background:color-mix(in srgb,var(--tgt) 15%,transparent)}
+.tag.I{color:var(--int);background:color-mix(in srgb,var(--int) 15%,transparent)}
+.tag.H{color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.toolbar .note{color:var(--muted);font-size:12px}
+.chart{width:100%;height:300px;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.mcopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
+.prog{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;flex:1 1 120px}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+.prose{max-width:75ch;font-size:13.5px}
+.prose h3{font-size:15px;margin:18px 0 6px}
+.prose code,.eq{font-family:var(--f-num);font-size:12.5px;direction:ltr;unicode-bidi:isolate}
+.eq{display:block;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin:6px 0;text-align:left;overflow-x:auto}
+.prose li{margin-bottom:4px}
+.warn{color:var(--frag);font-size:12px;margin-top:6px}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.mgbox{margin:10px 0;padding:10px 12px;border-radius:8px;border:1px solid #b48cff;background:color-mix(in srgb,#b48cff 10%,transparent);font-size:13.5px}
+.cdbox{border-color:#5fe0b4;background:color-mix(in srgb,#5fe0b4 10%,transparent)}
+.tag.C{color:#5fe0b4;background:color-mix(in srgb,#5fe0b4 15%,transparent)}
+.dfbox{border-color:#ff6b8b;background:color-mix(in srgb,#ff6b8b 9%,transparent)}
+.smbox{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 10%,transparent)}
+.mgbox .why{display:block;margin-top:6px;color:var(--muted);font-size:12.5px}.mgbox .why b{color:var(--fg)}
+.simple{padding:12px 14px 6px;display:flex;flex-direction:column;gap:12px}
+.simple-intro{font-size:13px;color:var(--muted)}
+.sg-t{font-size:13px;font-weight:600;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 11px;border-radius:999px;font-size:12.5px;background:var(--bg);color:var(--muted);font-weight:500}
+.chip.on{background:color-mix(in srgb,var(--accent) 20%,transparent);border-color:var(--accent);color:var(--fg);font-weight:600}
+details.adv{border-top:1px solid var(--line);margin-top:6px}
+details.adv>summary{cursor:pointer;padding:11px 14px;font-size:12.5px;color:var(--muted)}
+details.adv[open]>summary{border-bottom:1px solid var(--line)}
+.big-btn{flex:1 1 100%;padding:10px;font-size:14px}
+.plain{border-inline-start:4px solid var(--ok);background:var(--raise);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.plain.bad{border-inline-start-color:var(--bad)}
+.plain .lead{font-size:15px;margin:0 0 10px}
+.plain.ok .lead b:first-child{color:var(--ok)}.plain.bad .lead b:first-child{color:var(--bad)}
+.note2{font-size:13px;color:var(--muted);margin:8px 0}.note2 b{color:var(--fg)}
+.answer{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:6px 0 10px}
+.ans{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
+.ans span{font-size:12.5px;color:var(--muted)}
+.ans b{font-size:26px;font-family:var(--f-num);direction:ltr;text-align:right;font-weight:500}
+.ans small{font-size:11.5px;color:var(--muted);margin-top:4px}
+.ans.near{border-color:var(--ok)}.ans.near b{color:var(--ok)}
+.ans.far{border-color:var(--frag)}.ans.far b{color:var(--frag)}
+details.more>summary{cursor:pointer;color:var(--muted);font-size:13px;margin-bottom:10px}
+table.combo tbody tr{cursor:pointer}
+table.combo td:nth-child(n+5){direction:ltr;text-align:right}
+@media (max-width:980px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  aside.panel{position:static;max-height:none;order:-1}
+  .stage{height:56vh}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>محاكي الاعتراض الصاروخي</h1>
+    <p>نموذج فيزيائي ثلاثي الأبعاد على أرض مستوية: صاروخ باليستي، صاروخ اعتراضي بتوجيه تناسبي، رياح، وتتبع كل شظية حتى ارتطامها.</p>
+  </header>
+  <div class="grid">
+    <div class="main">
+      <div class="stage">
+        <div id="view"></div>
+        <div class="labels" id="labels"></div>
+        <div class="hud" id="hud"></div>
+        <div class="views" id="views">
+          <button data-v="over" class="on">منظر عام</button>
+          <button data-v="follow">تتبع الباليستي</button>
+          <button data-v="int">منطقة الاعتراض</button>
+          <button data-v="top">الشظايا من أعلى</button>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--tgt)"></i>باليستي</span>
+          <span><i class="dot" style="background:var(--int)"></i>اعتراضي</span>
+          <span><i class="dot" style="background:var(--frag)"></i>شظايا</span>
+          <span><i class="dot" style="background:#5fe0b4"></i>طائرات الشبكات</span>
+          <span>الشبكة: ١٠ كم</span>
+        </div>
+        <div class="busy" id="busy" hidden>جارٍ الحساب…</div>
+      </div>
+      <div class="timeline">
+        <button id="play" class="primary">▶ تشغيل</button>
+        <button id="restart">⟲ من البداية</button>
+        <button id="fireNow" class="fire">أطلق الاعتراضي الآن</button>
+        <input type="range" id="scrub" min="0" max="100" step="0.1" value="0" aria-label="الزمن">
+        <div class="tclock" id="clock">t = 0.0 s</div>
+        <div class="speeds" id="speeds"></div>
+        <label class="chk"><input type="checkbox" id="showTrails" checked> مسارات الشظايا</label>
+      </div>
+      <div class="tabs">
+        <div class="tabbar" id="tabbar">
+          <button data-t="res" class="on">النتيجة</button>
+          <button data-t="timing">توقيت الاعتراض</button>
+          <button data-t="prec">الدقة المطلوبة</button>
+          <button data-t="nets">كم طائرة نحتاج؟</button>
+          <button data-t="all">كل الاحتمالات</button>
+          <button data-t="frag">جدول الشظايا</button>
+          <button data-t="sweep">مسح وقت الإطلاق</button>
+          <button data-t="mc">تجارب عشوائية متعددة</button>
+          <button data-t="eq">المعادلات والفرضيات</button>
+        </div>
+        <div class="tabpane" id="pane-res"></div>
+        <div class="tabpane" id="pane-all" hidden>
+          <div class="toolbar"><span class="note">يجرّب كل أنواع الرياح × كل أوقات الإطلاق × كل دقات الرادار (60 احتمال)، مع باقي اختياراتك كما هي.</span><div class="prog"><i id="allbar"></i></div><span class="note" id="allnote"></span></div>
+          <div id="allOut"><p class="note2">اضغطي «جرّب كل الاحتمالات» من اللوحة.</p></div>
+        </div>
+        <div class="tabpane" id="pane-timing" hidden>
+          <p class="note2">يظهر هنا لما تختارين «ذكي» في «متى تطلقين الصاروخ الاعتراضي؟». لكل لحظة إطلاق ممكنة: كم شظية خطرة طاحت على الناس، وكم تبعد أقرب شظية خطرة عن الهدف.</p>
+          <canvas dir="ltr" class="chart" id="timingChart"></canvas>
+          <div id="timingOut" style="margin-top:10px"></div>
+        </div>
+        <div class="tabpane" id="pane-prec" hidden>
+          <div class="toolbar"><button id="runPrec" class="primary">احسب</button><span class="note">كم لازم تكون دقة نقطة الضربة على جسم الصاروخ عشان ينجح الحرف؟ يستخدم إعدادات الحرف ووزن الحارف الحالية. خطأ الإصابة σ يتحول لخطأ في اتجاه الدفعة ≈ σ/r وفي قوتها ≈ ½·σ/r (r نصف قطر الصاروخ).</span><div class="prog"><i id="precbar"></i></div></div>
+          <div id="precOut"><p class="note2">اضغطي «احسب». ياخذ حوالي نص دقيقة.</p></div>
+        </div>
+        <div class="tabpane" id="pane-nets" hidden>
+          <div class="toolbar"><button id="runNets" class="primary">احسب</button><span class="note">يجرّب 0 لين 120 طائرة، وكل عدد يجربه 6 مرات بتوزيع شظايا مختلف، مع باقي اختياراتك كما هي.</span><div class="prog"><i id="netsbar"></i></div></div>
+          <canvas dir="ltr" class="chart" id="netsChart"></canvas>
+          <div id="netsOut" style="margin-top:10px"></div>
+        </div>
+        <div class="tabpane" id="pane-frag" hidden></div>
+        <div class="tabpane" id="pane-sweep" hidden>
+          <div class="toolbar">
+            <button id="runSweep" class="primary">احسب لكل أوقات الإطلاق</button>
+            <span class="note">يجرّب إطلاق الاعتراضي في كل ثانية من رحلة الباليستي ويرسم مسافة الخطأ وارتفاع الاعتراض.</span>
+          </div>
+          <canvas dir="ltr" class="chart" id="sweepChart"></canvas>
+          <div id="sweepInfo" style="margin-top:10px"></div>
+        </div>
+        <div class="tabpane" id="pane-mc" hidden>
+          <div class="mcopts" id="mcopts"></div>
+          <div class="toolbar">
+            <button id="runMC" class="primary">ابدأ التجارب</button>
+            <div class="prog"><i id="mcbar"></i></div>
+            <span class="note" id="mcnote"></span>
+          </div>
+          <div id="mcStats"></div>
+          <div class="two" style="margin-top:12px">
+            <div><div class="note" style="color:var(--muted);font-size:12px;margin-bottom:4px">خريطة مواقع سقوط كل الشظايا من كل التجارب (من أعلى)</div><canvas dir="ltr" class="chart" id="mcMap" style="height:360px"></canvas></div>
+            <div><div class="note" style="color:var(--muted);font-size:12px;margin-bottom:4px">توزيع أبعد شظية في كل تجربة (عن نقطة الاعتراض الأرضية)</div><canvas dir="ltr" class="chart" id="mcHist" style="height:360px"></canvas></div>
+          </div>
+        </div>
+        <div class="tabpane prose" id="pane-eq" hidden></div>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="panel-scroll" id="params"></div>
+      <div class="panel-actions">
+        <button id="go" class="primary big-btn">▶ طبّق وشغّل</button>
+        <button id="runAll">جرّب كل الاحتمالات</button>
+        <button id="reset">رجّع الاختيارات</button>
+      </div>
+    </aside>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ===== محرك المحاكاة الفيزيائية (بدون واجهة) =====
+const G0 = 9.80665, RE = 6371000, D2R = Math.PI / 180;
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function makeRng(seed) {
+  const r = mulberry32(seed >>> 0); let spare = null;
+  return {
+    u: r,
+    n() { if (spare !== null) { const s = spare; spare = null; return s; } let u, v, s; do { u = r() * 2 - 1; v = r() * 2 - 1; s = u * u + v * v; } while (s >= 1 || s === 0); const m = Math.sqrt(-2 * Math.log(s) / s); spare = v * m; return u * m; }
+  };
+}
+
+// ---- الغلاف الجوي القياسي (ISA) + الرياح ----
+function buildAtmos(P) {
+  const dh = 10, N = 15001; // حتى 150 كم
+  const rho = new Float64Array(N), snd = new Float64Array(N), wsp = new Float64Array(N);
+  const T0 = P.at_T0 + 273.15, p0 = P.at_P0 * 100, R = 287.05;
+  const T11 = T0 - 71.5, p11 = p0 * Math.pow(T11 / T0, 5.25588);
+  for (let i = 0; i < N; i++) {
+    const h = i * dh; let T, p;
+    if (h <= 11000) { T = T0 - 0.0065 * h; p = p0 * Math.pow(T / T0, 5.25588); }
+    else { T = T11; p = p11 * Math.exp(-(h - 11000) * G0 / (R * T11)); }
+    rho[i] = p / (R * T); snd[i] = Math.sqrt(1.4 * R * T);
+    const hh = Math.max(h, 10);
+    let m = Math.min(Math.pow(Math.min(hh, 11000) / 10, P.at_shear), 4);
+    let s = P.at_wspd * m;
+    if (h > 11000) s *= Math.exp(-(h - 11000) / 12000);
+    s += P.at_jet * Math.exp(-Math.pow((h - 11000) / 3500, 2));
+    wsp[i] = s;
+  }
+  const from = P.at_wdir * D2R;
+  return { rho, snd, wsp, dh, N, wx: -Math.sin(from), wy: -Math.cos(from), gust: P.at_gust / 100 };
+}
+let AT_rho = 0, AT_a = 340, AT_w = 0;
+function atm(A, h) {
+  if (h < 0) h = 0;
+  let fi = h / A.dh;
+  if (fi >= A.N - 1) { const k = A.N - 1; AT_rho = A.rho[k] * Math.exp(-(h - k * A.dh) / 6500); AT_a = A.snd[k]; AT_w = 0; return; }
+  const i = fi | 0, f = fi - i;
+  AT_rho = A.rho[i] + (A.rho[i + 1] - A.rho[i]) * f;
+  AT_a = A.snd[i] + (A.snd[i + 1] - A.snd[i]) * f;
+  AT_w = A.wsp[i] + (A.wsp[i + 1] - A.wsp[i]) * f;
+}
+const gAt = z => G0 * Math.pow(RE / (RE + Math.max(z, 0)), 2);
+
+// معامل تغير معامل السحب مع رقم ماخ
+function machSlender(M) { if (M < 0.8) return 1; if (M < 1.1) return 1 + (M - 0.8) / 0.3 * 0.9; if (M < 2) return 1.9 - (M - 1.1) / 0.9 * 0.55; return Math.max(1.1, 1.35 - (M - 2) * 0.05); }
+function machBluff(M) { if (M < 0.6) return 1; if (M < 1.2) return 1 + (M - 0.6) / 0.6 * 0.45; return Math.max(1.15, 1.45 - (M - 1.2) * 0.06); }
+
+// ---- الصاروخ الباليستي ----
+function simBM(P, A, seed, opt) {
+  const rng = makeRng(seed * 7 + 11);
+  const b = P.bm_bearing * D2R, ux = Math.sin(b), uy = Math.cos(b);
+  const x0 = ux * P.bm_range * 1000, y0 = uy * P.bm_range * 1000;
+  const dx = -ux, dy = -uy;
+  const pitch = opt.pitch * D2R;
+  const m0 = P.bm_m0, mp = Math.min(P.bm_mp, m0 * 0.95), tb = P.bm_burn, F = P.bm_thrust * 1000, mdot = mp / tb;
+  const Aref = Math.PI * P.bm_diam * P.bm_diam / 4;
+  const man = P.bm_man * G0, manT = 2.5 + rng.u() * 3, manPh = rng.u() * 6.283;
+  const tauG = 4;
+  let x = x0, y = y0, z = 0, vx = 0, vy = 0, vz = 0.5, t = 0, gx = 0, gy = 0;
+  const dt = 0.02, store = opt.store;
+  const T = [], X = [], Y = [], Z = [], VX = [], VY = [], VZ = [], MM = [];
+  let apogee = 0, maxV = 0, vbo = 0, impact = null, m = m0;
+  while (t < 4000) {
+    m = t < tb ? m0 - mdot * t : m0 - mp;
+    if (store) { T.push(t); X.push(x); Y.push(y); Z.push(z); VX.push(vx); VY.push(vy); VZ.push(vz); MM.push(m); }
+    atm(A, z);
+    const sg = A.gust * AT_w, k = Math.sqrt(2 * dt / tauG);
+    gx += -gx / tauG * dt + sg * k * rng.n(); gy += -gy / tauG * dt + sg * k * rng.n();
+    const rvx = vx - (AT_w * A.wx + gx), rvy = vy - (AT_w * A.wy + gy), rvz = vz;
+    const V = Math.hypot(rvx, rvy, rvz) + 1e-9;
+    const D = 0.5 * AT_rho * V * P.bm_cd * machSlender(V / AT_a) * Aref / m;
+    let ax = -D * rvx, ay = -D * rvy, az = -D * rvz - gAt(z);
+    if (t < tb) {
+      const f = t / tb; let e;
+      if (f < 0.06) e = Math.PI / 2; else if (f < 0.6) e = Math.PI / 2 + (pitch - Math.PI / 2) * (f - 0.06) / 0.54; else e = pitch;
+      const ce = Math.cos(e), a = F / m;
+      ax += a * ce * dx; ay += a * ce * dy; az += a * Math.sin(e);
+    } else if (vbo === 0) vbo = Math.hypot(vx, vy, vz);
+    if (man > 0 && vz < 0 && z < 40000) {
+      const hv = Math.hypot(vx, vy) + 1e-9, s = man * Math.sin(2 * Math.PI * t / manT + manPh);
+      ax += -vy / hv * s; ay += vx / hv * s;
+    }
+    vx += ax * dt; vy += ay * dt; vz += az * dt;
+    const zp = z;
+    x += vx * dt; y += vy * dt; z += vz * dt; t += dt;
+    if (z > apogee) apogee = z;
+    const sp = Math.hypot(vx, vy, vz); if (sp > maxV) maxV = sp;
+    if (z <= 0 && t > 2) {
+      const fr = zp / (zp - z);
+      const ix = x - vx * dt * (1 - fr), iy = y - vy * dt * (1 - fr), it = t - dt * (1 - fr);
+      impact = { t: it, x: ix, y: iy, v: sp, m };
+      if (store) { T.push(it); X.push(ix); Y.push(iy); Z.push(0); VX.push(vx); VY.push(vy); VZ.push(vz); MM.push(m); }
+      break;
+    }
+  }
+  const downrange = impact ? (impact.x - x0) * dx + (impact.y - y0) * dy : 0;
+  const cross = impact ? (impact.x - x0) * (-dy) + (impact.y - y0) * dx : 0;
+  const res = { x0, y0, dx, dy, impact, downrange, cross, apogee, maxV, vbo, pitch: opt.pitch, m0, mp };
+  if (store) {
+    res.T = Float64Array.from(T); res.X = Float64Array.from(X); res.Y = Float64Array.from(Y); res.Z = Float64Array.from(Z);
+    res.VX = Float64Array.from(VX); res.VY = Float64Array.from(VY); res.VZ = Float64Array.from(VZ); res.M = Float64Array.from(MM);
+    res.dt = dt; res.n = T.length; res.tImpact = impact ? impact.t : t;
+  }
+  return res;
+}
+
+function bmState(bm, t, o) {
+  let fi = t / bm.dt; if (fi < 0) fi = 0;
+  if (fi >= bm.n - 1) { const k = bm.n - 1; o.x = bm.X[k]; o.y = bm.Y[k]; o.z = bm.Z[k]; o.vx = bm.VX[k]; o.vy = bm.VY[k]; o.vz = bm.VZ[k]; o.m = bm.M[k]; return o; }
+  const i = fi | 0, f = fi - i, j = i + 1;
+  o.x = bm.X[i] + (bm.X[j] - bm.X[i]) * f; o.y = bm.Y[i] + (bm.Y[j] - bm.Y[i]) * f; o.z = bm.Z[i] + (bm.Z[j] - bm.Z[i]) * f;
+  o.vx = bm.VX[i] + (bm.VX[j] - bm.VX[i]) * f; o.vy = bm.VY[i] + (bm.VY[j] - bm.VY[i]) * f; o.vz = bm.VZ[i] + (bm.VZ[j] - bm.VZ[i]) * f;
+  o.m = bm.M[i]; return o;
+}
+
+function solvePitch(P, A, seed) {
+  const D = P.bm_range * 1000;
+  const R = p => simBM(P, A, seed, { pitch: p, store: false }).downrange;
+  let a = 12, b = 82; const gr = 0.618034;
+  let c = b - gr * (b - a), d = a + gr * (b - a), fc = R(c), fd = R(d);
+  for (let i = 0; i < 22; i++) {
+    if (fc > fd) { b = d; d = c; fd = fc; c = b - gr * (b - a); fc = R(c); }
+    else { a = c; c = d; fc = fd; d = a + gr * (b - a); fd = R(d); }
+  }
+  const pmax = (a + b) / 2, rmax = R(pmax);
+  if (D >= rmax) return { pitch: pmax, reachable: false, rmax };
+  let lo, hi;
+  if (P.bm_traj === 'high') { lo = pmax; hi = 89; } else { lo = 3; hi = pmax; }
+  const rising = P.bm_traj !== 'high';
+  for (let i = 0; i < 30; i++) {
+    const m = (lo + hi) / 2, r = R(m);
+    if ((r < D) === rising) lo = m; else hi = m;
+  }
+  return { pitch: (lo + hi) / 2, reachable: true, rmax };
+}
+
+// ---- الصاروخ الاعتراضي (توجيه تناسبي PN) ----
+function simIC(P, A, bm, seed, opt) {
+  const rng = makeRng(seed * 13 + 5);
+  const tL = P.ic_tlaunch, lx = P.ic_east * 1000, ly = P.ic_north * 1000;
+  const res = { tL, lx, ly, launched: false, hit: false, minD: Infinity, reason: '', event: null, path: null };
+  if (tL >= bm.tImpact - 0.5) { res.reason = 'late'; return res; }
+  res.launched = true;
+  const m0 = P.ic_m0, mp = Math.min(P.ic_mp, m0 * 0.9), tb = P.ic_burn, F = P.ic_thrust * 1000, mdot = mp / tb;
+  const Aref = Math.PI * P.ic_diam * P.ic_diam / 4;
+  const isp = F / (mdot * G0), vbo = isp * G0 * Math.log(m0 / (m0 - mp)) * 0.8;
+  const reach = s => s < tb ? 0.5 * vbo * s * s / tb : 0.5 * vbo * tb + vbo * 0.85 * (s - tb);
+  const o = {};
+  // تحديد اتجاه الإطلاق نحو نقطة الالتقاء المتوقعة
+  let aimT = Math.min(tL + P.ic_tmax, bm.tImpact);
+  for (let s = 2; tL + s < bm.tImpact; s += 0.25) {
+    bmState(bm, tL + s, o);
+    if (reach(s) >= Math.hypot(o.x - lx, o.y - ly, o.z)) { aimT = tL + s; break; }
+    if (s > P.ic_tmax) break;
+  }
+  bmState(bm, aimT, o);
+  let ax0 = o.x - lx, ay0 = o.y - ly, az0 = o.z;
+  const hz = Math.hypot(ax0, ay0); let el = Math.atan2(az0, hz); el = Math.max(el, 20 * D2R);
+  const aimx = hz > 1 ? ax0 / hz * Math.cos(el) : 0, aimy = hz > 1 ? ay0 / hz * Math.cos(el) : 0, aimz = Math.sin(el);
+  res.aimT = aimT;
+  let x = lx, y = ly, z = 0.5, vx = aimx * 5, vy = aimy * 5, vz = aimz * 5, t = tL, gx = 0, gy = 0;
+  const N = P.ic_N, amaxG = P.ic_maxg * G0, sigTh = P.ic_noise * 1e-3;
+  const PT = [], PX = [], PY = [], PZ = [];
+  let lastRec = -1, tMin = 0, m = m0, done = false, nx = 0, ny = 0, nz = 0, nT = 0;
+  const ts = {}, te = {};
+  while (!done) {
+    const s = t - tL;
+    m = s < tb ? m0 - mdot * s : m0 - mp;
+    bmState(bm, t, ts);
+    let rx = ts.x - x, ry = ts.y - y, rz = ts.z - z;
+    const r = Math.hypot(rx, ry, rz);
+    const dt = r < 4000 ? 0.002 : r < 20000 ? 0.01 : 0.02;
+    if (opt.store && t - lastRec >= 0.05) { PT.push(t); PX.push(x); PY.push(y); PZ.push(z); lastRec = t; }
+    atm(A, z);
+    const sg = A.gust * AT_w, k = Math.sqrt(2 * dt / 3);
+    gx += -gx / 3 * dt + sg * k * rng.n(); gy += -gy / 3 * dt + sg * k * rng.n();
+    const rvx = vx - (AT_w * A.wx + gx), rvy = vy - (AT_w * A.wy + gy), rvz = vz;
+    const V = Math.hypot(rvx, rvy, rvz) + 1e-9, sp = Math.hypot(vx, vy, vz) + 1e-9;
+    const Dk = 0.5 * AT_rho * V * P.ic_cd * machSlender(V / AT_a) * Aref / m;
+    const g = gAt(z);
+    let ax = -Dk * rvx, ay = -Dk * rvy, az = -Dk * rvz - g;
+    const hx = vx / sp, hy = vy / sp, hz2 = vz / sp;
+    if (s < tb) { const a = F / m; ax += a * hx; ay += a * hy; az += a * hz2; }
+    // القدرة على المناورة
+    const q = 0.5 * AT_rho * sp * sp;
+    let avail = amaxG * Math.min(1, q / 15000);
+    if (s < tb) avail = amaxG;
+    else if (P.ic_divert) avail = Math.max(avail, amaxG * 0.35);
+    let cx, cy, cz;
+    if (s < 1.2) {
+      const d = aimx * hx + aimy * hy + aimz * hz2;
+      cx = (aimx - d * hx) * 40 * G0; cy = (aimy - d * hy) * 40 * G0; cz = (aimz - d * hz2) * 40 * G0;
+    } else {
+      const wvx = ts.vx - vx, wvy = ts.vy - vy, wvz = ts.vz - vz;
+      const r2 = r * r + 1e-9;
+      let Ox = (ry * wvz - rz * wvy) / r2, Oy = (rz * wvx - rx * wvz) / r2, Oz = (rx * wvy - ry * wvx) / r2;
+      if (sigTh > 0) {
+        nT += dt; if (nT > 0.05) { nT = 0; nx = rng.n(); ny = rng.n(); nz = rng.n(); }
+        const ns = sigTh / 0.5; Ox += nx * ns; Oy += ny * ns; Oz += nz * ns;
+      }
+      const Vc = -(rx * wvx + ry * wvy + rz * wvz) / (r + 1e-9);
+      const lx2 = rx / r, ly2 = ry / r, lz2 = rz / r;
+      cx = N * Vc * (Oy * lz2 - Oz * ly2); cy = N * Vc * (Oz * lx2 - Ox * lz2); cz = N * Vc * (Ox * ly2 - Oy * lx2) + g;
+    }
+    const d2 = cx * hx + cy * hy + cz * hz2; cx -= d2 * hx; cy -= d2 * hy; cz -= d2 * hz2;
+    const cm = Math.hypot(cx, cy, cz);
+    if (cm > avail) { const f = avail / cm; cx *= f; cy *= f; cz *= f; }
+    ax += cx; ay += cy; az += cz;
+    const x1 = x, y1 = y, z1 = z;
+    vx += ax * dt; vy += ay * dt; vz += az * dt;
+    x += vx * dt; y += vy * dt; z += vz * dt; t += dt;
+    // أقرب اقتراب خلال الخطوة
+    bmState(bm, t, te);
+    const r0x = ts.x - x1, r0y = ts.y - y1, r0z = ts.z - z1, r1x = te.x - x, r1y = te.y - y, r1z = te.z - z;
+    const ddx = r1x - r0x, ddy = r1y - r0y, ddz = r1z - r0z, dd = ddx * ddx + ddy * ddy + ddz * ddz;
+    let u = dd > 0 ? -(r0x * ddx + r0y * ddy + r0z * ddz) / dd : 0; u = Math.max(0, Math.min(1, u));
+    const dmin = Math.hypot(r0x + ddx * u, r0y + ddy * u, r0z + ddz * u);
+    if (dmin < res.minD) { res.minD = dmin; tMin = t - dt + dt * u; }
+    const tgtAlive = t < bm.tImpact;
+    if (tgtAlive && dmin <= P.ic_fuze) {
+      const tt = t - dt + dt * u;
+      const ix = x1 + (x - x1) * u, iy = y1 + (y - y1) * u, iz = z1 + (z - z1) * u;
+      bmState(bm, tt, te);
+      res.hit = true; res.reason = 'hit';
+      res.event = { t: tt, ix, iy, iz, ivx: vx, ivy: vy, ivz: vz, im: m, tx: te.x, ty: te.y, tz: te.z, tvx: te.vx, tvy: te.vy, tvz: te.vz, tm: te.m, vc: Math.hypot(te.vx - vx, te.vy - vy, te.vz - vz), type: 'hit' };
+      done = true;
+    } else if (z <= 0 && s > 1) {
+      res.reason = 'ground'; res.event = { t, ix: x, iy: y, iz: 0, type: 'ground', im: m }; done = true;
+    } else if (s > P.ic_tmax || (!tgtAlive && t > bm.tImpact + 1) || (tgtAlive && r > res.minD + 200 && t - tMin > 0.4 && res.minD < 1e9)) {
+      res.reason = s > P.ic_tmax ? 'timeout' : (!tgtAlive ? 'tgt-ground' : 'miss');
+      res.event = { t, ix: x, iy: y, iz: z, ivx: vx, ivy: vy, ivz: vz, im: m, type: 'selfdestruct' }; done = true;
+    }
+  }
+  if (opt.store) { PT.push(t); PX.push(res.event.ix); PY.push(res.event.iy); PZ.push(res.event.iz); res.path = { T: PT, X: PX, Y: PY, Z: PZ }; }
+  res.vbo = vbo; res.tEnd = t;
+  return res;
+}
+
+// ---- توليد الشظايا (توزيع موت للكتل + طاقة الاصطدام/الانفجار) ----
+function makeFragments(P, ev, seed) {
+  const rng = makeRng(seed * 31 + 3);
+  const frags = [];
+  const dens = P.fr_density, frac = P.fr_frac / 100;
+  const bodies = [];
+  let E = P.ic_he * 4.184e6 * 0.4;
+  if (ev.type === 'hit') {
+    const mT = ev.tm, mI = ev.im, mu = mT * mI / (mT + mI);
+    const vr2 = (ev.tvx - ev.ivx) ** 2 + (ev.tvy - ev.ivy) ** 2 + (ev.tvz - ev.ivz) ** 2;
+    E += P.fr_eff / 100 * 0.5 * mu * vr2;
+    const cmx = (mT * ev.tvx + mI * ev.ivx) / (mT + mI), cmy = (mT * ev.tvy + mI * ev.ivy) / (mT + mI), cmz = (mT * ev.tvz + mI * ev.ivz) / (mT + mI);
+    const mix = 0.5;
+    bodies.push({ src: 'T', m: mT, n: P.fr_nt, x: ev.tx, y: ev.ty, z: ev.tz, vx: ev.tvx + mix * (cmx - ev.tvx), vy: ev.tvy + mix * (cmy - ev.tvy), vz: ev.tvz + mix * (cmz - ev.tvz) });
+    bodies.push({ src: 'I', m: mI, n: P.fr_ni, x: ev.ix, y: ev.iy, z: ev.iz, vx: ev.ivx + mix * (cmx - ev.ivx), vy: ev.ivy + mix * (cmy - ev.ivy), vz: ev.ivz + mix * (cmz - ev.ivz) });
+  } else if (ev.type === 'selfdestruct') {
+    bodies.push({ src: 'I', m: ev.im, n: P.fr_ni, x: ev.ix, y: ev.iy, z: ev.iz, vx: ev.ivx, vy: ev.ivy, vz: ev.ivz });
+  }
+  if (!bodies.length) return frags;
+  const Mtot = bodies.reduce((s, b) => s + b.m * frac, 0);
+  const u = Math.min(3500, Math.sqrt(2 * E / Math.max(Mtot, 1)));
+  for (const b of bodies) {
+    let Mf = b.m * frac;
+    if (b.src === 'T' && P.fr_rv) {
+      const mh = Math.min(P.fr_rvmass, b.m * 0.9);
+      Mf = Math.max(0, Math.min(Mf, b.m - mh));
+      const sp = 20 + rng.u() * 60; const [ex, ey, ez] = isoDir(rng);
+      frags.push({ src: 'H', m: mh, A: Math.PI * (P.bm_diam * 0.8) ** 2 / 4 * 1.3, cd: 0.7 + rng.u() * 0.4, x: b.x, y: b.y, z: b.z, vx: b.vx + ex * sp, vy: b.vy + ey * sp, vz: b.vz + ez * sp });
+    }
+    const n = Math.max(1, Math.round(b.n));
+    const s = []; let ss = 0;
+    for (let i = 0; i < n; i++) { const l = -Math.log(1 - rng.u() * 0.999999); const v = l * l; s.push(v); ss += v; }
+    for (let i = 0; i < n; i++) {
+      const m = Math.max(Mf * s[i] / ss, 0.001);
+      const vol = m / dens, shape = 1.2 + rng.u() * 1.3;
+      const A = shape * Math.pow(vol, 2 / 3);
+      const sp = u * (0.3 + 1.1 * rng.u()) * Math.min(1.6, Math.max(0.6, Math.pow(Mf / n / m, 0.08)));
+      const [ex, ey, ez] = isoDir(rng);
+      const j = 0.5 + rng.u() * 2;
+      frags.push({ src: b.src, m, A, cd: 0.9 + rng.u() * 0.4, x: b.x + ex * j, y: b.y + ey * j, z: b.z + ez * j, vx: b.vx + ex * sp, vy: b.vy + ey * sp, vz: b.vz + ez * sp });
+    }
+  }
+  for (const f of frags) f.t0 = ev.t;
+  return frags;
+}
+function isoDir(rng) { const z = rng.u() * 2 - 1, a = rng.u() * 6.2831853, r = Math.sqrt(1 - z * z); return [r * Math.cos(a), r * Math.sin(a), z]; }
+
+function flyFragments(frags, A, seed, store, calt = 0) {
+  const rng = makeRng(seed * 101 + 9);
+  for (const f of frags) {
+    let x = f.x, y = f.y, z = f.z, vx = f.vx, vy = f.vy, vz = f.vz, t = f.t0, gx = 0, gy = 0;
+    const PT = [], PX = [], PY = [], PZ = []; let lastRec = -1e9;
+    const kc = f.cd * f.A / f.m * 0.5;
+    while (true) {
+      const el = t - f.t0;
+      if (store) { const rec = Math.min(1.5, 0.05 + el * 0.02); if (t - lastRec >= rec) { PT.push(t); PX.push(x); PY.push(y); PZ.push(z); lastRec = t; } }
+      atm(A, z);
+      const rvx0 = vx - AT_w * A.wx - gx, rvy0 = vy - AT_w * A.wy - gy;
+      const V = Math.hypot(rvx0, rvy0, vz) + 1e-9, sp = Math.hypot(vx, vy, vz) + 1e-9;
+      const kk = kc * AT_rho * machBluff(V / AT_a);
+      const tau = 1 / (kk * V + 1e-9);
+      let dt = Math.min(0.5, Math.max(0.002, 0.08 * tau), 150 / sp);
+      const sg = A.gust * AT_w, k = Math.sqrt(2 * dt / 3);
+      gx += -gx / 3 * dt + sg * k * rng.n(); gy += -gy / 3 * dt + sg * k * rng.n();
+      vx += -kk * V * rvx0 * dt; vy += -kk * V * rvy0 * dt; vz += (-kk * V * vz - gAt(z)) * dt;
+      const zp = z;
+      x += vx * dt; y += vy * dt; z += vz * dt; t += dt;
+      if (calt > 0 && f.tc === undefined && zp > calt && z <= calt) {
+        const fc = (zp - calt) / (zp - z);
+        f.tc = t - dt * (1 - fc); f.cx = x - vx * dt * (1 - fc); f.cy = y - vy * dt * (1 - fc); f.cu = Math.hypot(vx, vy, vz);
+        if (store) f.ci = PT.length;
+      }
+      if (z <= 0) {
+        const fr = zp / (zp - z);
+        x -= vx * dt * (1 - fr); y -= vy * dt * (1 - fr); t -= dt * (1 - fr);
+        const v = Math.hypot(vx, vy, vz);
+        f.ix = x; f.iy = y; f.it = t; f.iv = v; f.ke = 0.5 * f.m * v * v;
+        if (store) { PT.push(t); PX.push(x); PY.push(y); PZ.push(0); }
+        break;
+      }
+      if (t - f.t0 > 8000) { f.ix = x; f.iy = y; f.it = t; f.iv = 0; f.ke = 0; break; }
+    }
+    if (store) f.path = { T: Float64Array.from(PT), X: Float64Array.from(PX), Y: Float64Array.from(PY), Z: Float64Array.from(PZ) };
+  }
+}
+
+function hullArea(pts) {
+  if (pts.length < 3) return 0;
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  const h = lo.slice(0, -1).concat(up.slice(0, -1));
+  let a = 0; for (let i = 0; i < h.length; i++) { const j = (i + 1) % h.length; a += h[i][0] * h[j][1] - h[j][0] * h[i][1]; }
+  return Math.abs(a) / 2;
+}
+
+const HAZ_J = 15; // عتبة الطاقة الخطرة (11 قدم·رطل)
+
+
+// ---- الطائرة المغناطيسية (فكرة تجريبية) ----
+const MS_STEEL = 1.6e6; // مغنطة التشبع للفولاذ A/m  (μ0·Ms ≈ 2 T)
+function magnetCapture(P, ev, frags, seed) {
+  const rng = makeRng(seed * 53 + 7);
+  const sp = Math.hypot(ev.ivx, ev.ivy, ev.ivz) || 1;
+  const hx = ev.ivx / sp, hy = ev.ivy / sp, hz = ev.ivz / sp;
+  const dx = ev.ix - hx * P.mg_dist, dy = ev.iy - hy * P.mg_dist, dz = ev.iz - hz * P.mg_dist;
+  let px = P.mg_mass * ev.ivx, py = P.mg_mass * ev.ivy, pz = P.mg_mass * ev.ivz;
+  let capN = 0, capM = 0, feN = 0, totM = 0; const breq = [], ufe = [];
+  const dens = P.fr_density;
+  for (const f of frags) {
+    totM += f.m;
+    f.fe = rng.u() < P.mg_fe / 100;
+    const r0x = f.x - dx, r0y = f.y - dy, r0z = f.z - dz;
+    const wx = f.vx - ev.ivx, wy = f.vy - ev.ivy, wz = f.vz - ev.ivz;
+    const u2 = wx * wx + wy * wy + wz * wz, u = Math.sqrt(u2);
+    let tm = u2 > 0 ? -(r0x * wx + r0y * wy + r0z * wz) / u2 : 0; tm = Math.max(0, Math.min(0.2, tm));
+    const rmin = Math.max(P.mg_R, Math.hypot(r0x + wx * tm, r0y + wy * tm, r0z + wz * tm));
+    const B = P.mg_B * Math.pow(P.mg_R / rmin, 3);
+    const req = dens * u2 / (2 * MS_STEEL);
+    if (f.fe) { feN++; breq.push(req); ufe.push(u); }
+    let cap;
+    if (P.mg_ideal) cap = rng.u() < P.mg_cap / 100;
+    else cap = f.fe && MS_STEEL * (f.m / dens) * B >= 0.5 * f.m * u2;
+    if (cap) { f.cap = true; capN++; capM += f.m; px += f.m * f.vx; py += f.m * f.vy; pz += f.m * f.vz; }
+  }
+  breq.sort((a, b) => a - b); ufe.sort((a, b) => a - b);
+  const m = P.mg_mass + capM;
+  const blastB = P.mg_B * Math.pow(P.mg_R / Math.max(P.mg_R, P.mg_dist), 3);
+  return { x: dx, y: dy, z: dz, vx: px / m, vy: py / m, vz: pz / m, m, m0: P.mg_mass, capN, capM, totM, n: frags.length, feN,
+    breqMed: breq.length ? breq[breq.length >> 1] : 0, breqMin: breq.length ? breq[0] : 0, uMed: ufe.length ? ufe[ufe.length >> 1] : 0, blastB, t0: ev.t };
+}
+function flyDrone(d, A, P, store) {
+  let x = d.x, y = d.y, z = d.z, vx = d.vx, vy = d.vy, vz = d.vz, t = d.t0, open = false;
+  const Cc = 1.3, Ab = 0.6, Cb = 1.0;
+  d.chuteD = P.mg_chute > 0 ? P.mg_chute : Math.sqrt(8 * d.m * G0 / (Math.PI * 1.225 * Cc * 36));
+  const Ac = Math.PI * d.chuteD * d.chuteD / 4;
+  const PT = [], PX = [], PY = [], PZ = []; let lastRec = -1e9;
+  d.vStart = Math.hypot(vx, vy, vz);
+  while (t - d.t0 < 20000) {
+    if (store && t - lastRec >= (open ? 1 : 0.2)) { PT.push(t); PX.push(x); PY.push(y); PZ.push(z); lastRec = t; }
+    atm(A, z);
+    const sp = Math.hypot(vx, vy, vz) + 1e-9;
+    if (!open && z <= P.mg_deploy && (sp < 250 || z < 1000)) {
+      open = true; d.tDeploy = t; d.zDeploy = z; d.vDeploy = sp;
+      d.shockG = 0.5 * AT_rho * sp * sp * Cc * Ac / (d.m * G0);
+    }
+    const rvx = vx - AT_w * A.wx, rvy = vy - AT_w * A.wy;
+    const V = Math.hypot(rvx, rvy, vz) + 1e-9;
+    const k = 0.5 * AT_rho * (open ? Cc * Ac : Cb * Ab * machBluff(V / AT_a)) / d.m;
+    const dt = Math.min(0.5, Math.max(0.002, 0.08 / (k * V + 1e-9)), 150 / sp);
+    vx += -k * V * rvx * dt; vy += -k * V * rvy * dt; vz += (-k * V * vz - gAt(z)) * dt;
+    const zp = z; x += vx * dt; y += vy * dt; z += vz * dt; t += dt;
+    if (z <= 0) {
+      const fr = zp / (zp - z); x -= vx * dt * (1 - fr); y -= vy * dt * (1 - fr); t -= dt * (1 - fr);
+      d.ix = x; d.iy = y; d.it = t; d.iv = Math.hypot(vx, vy, vz); d.ivz = Math.abs(vz); d.ke = 0.5 * d.m * d.iv * d.iv;
+      if (store) { PT.push(t); PX.push(x); PY.push(y); PZ.push(0); }
+      break;
+    }
+  }
+  d.vTerm = Math.sqrt(2 * d.m * G0 / (1.225 * Cc * Ac));
+  if (store) d.path = { T: PT, X: PX, Y: PY, Z: PZ };
+}
+
+
+// ---- المناطق المأهولة ودائرة خطر الحطام ----
+function popAreas(P) {
+  const b = P.bm_bearing * D2R, ux = Math.sin(b), uy = Math.cos(b);
+  const A = [{ x: 0, y: 0, r: (P.pop_tr || 5) * 1000, name: 'الهدف المحمي', tgt: true }];
+  const add = (d, side, r, name) => A.push({ x: ux * d * 1000 - uy * side * 1000, y: uy * d * 1000 + ux * side * 1000, r: r * 1000, name });
+  const m = P.pop_mode || 'none';
+  if (m === 'village') add(25, 0, 3, 'قرية في طريق الصاروخ');
+  if (m === 'side') add(35, 12, 4, 'بلدة على جنب الطريق');
+  if (m === 'two') { add(20, -6, 3, 'قرية 1'); add(45, 8, 3, 'قرية 2'); }
+  return A;
+}
+function debrisStats(r, areas) {
+  const e = r.ic.event;
+  if (!e || e.type !== 'hit') return { hit: false };
+  const hz = r.frags.filter(f => f.haz && !f.caught);
+  const d = hz.map(f => Math.hypot(f.ix - e.ix, f.iy - e.iy)).sort((a, b) => a - b);
+  const R90 = d.length ? d[Math.min(d.length - 1, Math.floor(d.length * 0.9))] : 0;
+  const per = areas.map(() => 0); let onPeople = 0;
+  for (const f of hz) {
+    let any = false;
+    areas.forEach((a, i) => { if (Math.hypot(f.ix - a.x, f.iy - a.y) <= a.r) { per[i]++; any = true; } });
+    if (any) onPeople++;
+  }
+  let nearTgt = Infinity; for (const f of hz) nearTgt = Math.min(nearTgt, Math.hypot(f.ix, f.iy));
+  return { hit: true, R90, onPeople, per, alt: e.iz, gx: e.ix, gy: e.iy, nHaz: hz.length, nearTgt };
+}
+
+function runAll(P, opt) {
+  const A = buildAtmos(P);
+  let pitch = P.bm_pitch, aim = null;
+  if (P.bm_auto) { aim = opt.aim || solvePitch(P, A, P.seed); pitch = aim.pitch; }
+  const bm = simBM(P, A, P.seed, { pitch, store: true });
+  const ic = simIC(P, A, bm, P.seed, { store: !!opt.store });
+  let frags = [], mg = null, df = null;
+  if (P.df_on && ic.event && ic.event.type === 'hit') df = deflect(P, A, ic.event, P.seed, !!opt.store);
+  if (opt.frags !== false && ic.event && ic.event.type !== 'ground' && !(df && !df.broken)) {
+    frags = makeFragments(P, df ? df.ev : ic.event, P.seed);
+    if (P.mg_on && ic.event.type === 'hit') { mg = magnetCapture(P, ic.event, frags, P.seed); frags = frags.filter(f => !f.cap); flyDrone(mg, A, P, !!opt.store); }
+    flyFragments(frags, A, P.seed, !!opt.store, P.cd_on ? P.cd_alt : 0);
+  }
+  let cd = null;
+  if (P.cd_on && frags.length) cd = catchDescent(P, frags, ic.event.t, P.seed, !!opt.store, ic.tL, bm);
+  const live = frags.filter(f => !f.caught);
+  const st = { n: live.length, nAll: frags.length };
+  for (const f of frags) { f.dDef = Math.hypot(f.ix, f.iy); f.haz = f.ke >= HAZ_J; if (!st.nearAll || f.dDef < st.nearAll.dDef) st.nearAll = f; }
+  st.hazAll = frags.filter(f => f.haz).length;
+  for (const f of frags) if (f.haz) { if (!st.nearHazAll || f.dDef < st.nearHazAll.dDef) st.nearHazAll = f; if (!f.caught && (!st.nearHaz || f.dDef < st.nearHaz.dDef)) st.nearHaz = f; }
+  if (live.length) {
+    const ex = ic.event.ix, ey = ic.event.iy;
+    let far = null, farSub = null, near = null, nearSub = null, sum = 0, haz = 0, last = 0;
+    for (const f of live) {
+      f.dSub = Math.hypot(f.ix - ex, f.iy - ey);
+      if (!far || f.dDef > far.dDef) far = f;
+      if (!farSub || f.dSub > farSub.dSub) farSub = f;
+      if (!near || f.dDef < near.dDef) near = f;
+      if (!nearSub || f.dSub < nearSub.dSub) nearSub = f;
+      sum += f.dSub; if (f.haz) haz++; if (f.it > last) last = f.it;
+    }
+    st.far = far; st.farSub = farSub; st.near = near; st.nearSub = nearSub; st.meanSub = sum / live.length; st.haz = haz; st.last = last;
+    st.hull = hullArea(live.map(f => [f.ix / 1000, f.iy / 1000]));
+  }
+  for (const f of frags) if (f.caught) { f.dSub = Math.hypot(f.ix - ic.event.ix, f.iy - ic.event.iy); if (f.tc > (st.last || 0)) st.last = f.tc; }
+  const areas = popAreas(P), ds = debrisStats({ ic, frags }, areas);
+  return { P, A, pitch, aim, bm, ic, frags, st, mg, cd, df, areas, ds };
+}
+
+
+// ---- حرف مسار الصاروخ بضربة جانبية ----
+function flyBody(A, ev, dvx, dvy, m, Aref, cd, store, seed) {
+  const f = { m, A: Aref, cd, x: ev.tx, y: ev.ty, z: ev.tz, vx: ev.tvx + dvx, vy: ev.tvy + dvy, vz: ev.tvz, t0: ev.t };
+  flyFragments([f], A, seed || 1, store); return f;
+}
+function deflect(P, A, ev, seed, store) {
+  const rng = makeRng(seed * 91 + 17);
+  const mT = ev.tm, mI = ev.im, vrel = ev.vc;
+  const dvMax = P.df_eff / 100 * vrel * mI / (mI + mT); // أقصى دفعة: تتشبع لما يصير الحارف أثقل بكثير من الهدف
+  const hx = Math.hypot(ev.tvx, ev.tvy) || 1, fx = ev.tvx / hx, fy = ev.tvy / hx, rx = fy, ry = -fx;
+  const Aref = Math.PI * P.bm_diam * P.bm_diam / 4, cd = 0.35;
+  const fly = (dx, dy, st, sd) => flyBody(A, ev, dx, dy, mT, Aref, cd, st, sd);
+  const b0 = fly(0, 0, !!store);
+  const s = P.df_safeBear * D2R, sx = Math.sin(s) * P.df_safeDist * 1000, sy = Math.cos(s) * P.df_safeDist * 1000;
+  let dvx, dvy;
+  if (P.df_dir === 'auto') {
+    const bR = fly(rx * 50, ry * 50, false), bF = fly(fx * 50, fy * 50, false);
+    const a11 = (bR.ix - b0.ix) / 50, a12 = (bF.ix - b0.ix) / 50, a21 = (bR.iy - b0.iy) / 50, a22 = (bF.iy - b0.iy) / 50;
+    const det = a11 * a22 - a12 * a21, ex = sx - b0.ix, ey = sy - b0.iy;
+    const a = (ex * a22 - a12 * ey) / det, b = (a11 * ey - a21 * ex) / det;
+    dvx = a * rx + b * fx; dvy = a * ry + b * fy;
+  } else {
+    const sg = P.df_dir === 'right' ? 1 : -1; dvx = rx * sg * P.df_dv; dvy = ry * sg * P.df_dv;
+  }
+  const want = Math.hypot(dvx, dvy); let capped = false;
+  if (want > dvMax) { dvx *= dvMax / want; dvy *= dvMax / want; capped = true; }
+  const plan = Math.hypot(dvx, dvy), ang0 = Math.atan2(dvy, dvx);
+  const real = () => { const mg = plan * Math.max(0, 1 + rng.n() * P.df_errV / 100), an = ang0 + rng.n() * P.df_errA * D2R; return [mg * Math.cos(an), mg * Math.sin(an)]; };
+  const [rdx, rdy] = real();
+  const mag = Math.hypot(rdx, rdy);
+  const tc = P.df_len / Math.max(vrel, 1), gLat = mag / tc / G0, broken = gLat > P.df_glim;
+  const ev2 = { ...ev, tvx: ev.tvx + rdx, tvy: ev.tvy + rdy, ivx: ev.ivx - rdx * mT / mI, ivy: ev.ivy - rdy * mT / mI };
+  const body = fly(rdx, rdy, !!store);
+  const mc = []; let inSafe = 0, near5 = 0;
+  for (let i = 0; i < 150; i++) {
+    const [a, b] = real(); const f = fly(a, b, false, seed * 7 + i + 2);
+    mc.push([f.ix, f.iy]);
+    if (Math.hypot(f.ix - sx, f.iy - sy) <= P.df_safeR * 1000) inSafe++;
+    if (Math.hypot(f.ix, f.iy) <= 5000) near5++;
+  }
+  return { dvMax, want, plan, dvReal: mag, capped, gLat, tc, broken, ev: ev2, body, b0, mc, pSafe: inSafe / 150, pNear5: near5 / 150, safe: { x: sx, y: sy, r: P.df_safeR * 1000 },
+    shift: Math.hypot(body.ix - b0.ix, body.iy - b0.iy), mT, mI };
+}
+
+// ---- طائرات الشبكات: التقاط الشظايا أثناء نزولها ----
+// الفيزياء المعتمدة:
+//  1) الفتحات: الشظية تمر إذا كان بعدها المميز أصغر من فتحة الشبكة
+//  2) التمزق: طاقة الشظية لحظة الالتقاط ≤ طاقة امتصاص الشبكة
+//  3) الارتداد: زخم الشظية ينتقل للطائرة Δv = m·u/(M+حمولة) ويجب ألا يتجاوز حد التعافي
+//  4) الحمولة: الحمولة المتراكمة + كتلة الشبكة ≤ حمولة الطائرة القصوى
+//  5) الوصول: سرعة الطائرة بالنسبة للأرض مع الرياح، وزمن الاستجابة، والبطارية
+//  6) التموضع: خطأ توقع نقطة العبور (أساسي + هبّات) مقابل نصف عرض الشبكة
+const NET_TOUGH = 45000, NET_ETA = 0.15; // J/kg متانة ألياف البولي إيثيلين عالية الأداء، ونسبة الألياف المشاركة في الإيقاف
+function groundSpeed(V, Wx, Wy, dx, dy) {
+  const wpar = Wx * dx + Wy * dy, wperp2 = Wx * Wx + Wy * Wy - wpar * wpar;
+  if (V * V < wperp2) return -1;
+  return wpar + Math.sqrt(V * V - wperp2);
+}
+function catchDescent(P, frags, t0, seed, store, tDroneLaunch, bm) {
+  const rng = makeRng(seed * 71 + 13);
+  const zone = P.cd_zone * 1000, n = Math.max(1, Math.round(P.cd_n));
+  const S = P.cd_net, half = S / 2, netM = P.cd_areal * S * S, netE = NET_ETA * NET_TOUGH * netM;
+  const A = buildAtmos(P); atm(A, P.cd_alt);
+  const Wx = AT_w * A.wx, Wy = AT_w * A.wy, Wm = AT_w, gustSig = A.gust * AT_w;
+  const V = P.cd_speed * Math.pow(4 / Math.max(S, 1), 0.25); // شبكة أكبر = سحب أكبر = أبطأ
+  const tUp = P.cd_plan === 'ring' ? tDroneLaunch : P.cd_detect;
+  const tReady = tUp + P.cd_alt / P.cd_climb;
+  const tEndBattery = tUp + P.cd_endur * 60;
+  const drones = [];
+  const ux = bm.x0 / Math.hypot(bm.x0, bm.y0), uy = bm.y0 / Math.hypot(bm.x0, bm.y0);
+  for (let i = 0; i < n; i++) {
+    let x, y;
+    if (P.cd_plan === 'bases') { // قواعد أرضية منتشرة مسبقًا على محور التهديد، تقلع عند كشف الإطلاق
+      const along = 1000 + (zone - 1000) * (n === 1 ? 0.5 : i / (n - 1)), side = ((i % 3) - 1) * Math.min(1500, zone * 0.08);
+      x = ux * along - uy * side; y = uy * along + ux * side;
+      drones.push({ x, y, bx: x, by: y, free: Math.max(t0 + P.cd_react, tReady), load: 0, n: 0, wp: [[tUp, x, y]], down: false });
+    } else if (P.cd_plan === 'axis') { // تقلع من عند الهدف وتطير نحو محور التهديد
+      const along = 1000 + (zone - 1000) * (n === 1 ? 0.5 : i / (n - 1)), side = ((i % 3) - 1) * Math.min(1500, zone * 0.08);
+      const sx = ux * along - uy * side, sy = uy * along + ux * side, D = Math.hypot(sx, sy);
+      const g = D > 1 ? groundSpeed(V, Wx, Wy, sx / D, sy / D) : V;
+      const prog = g > 0.5 ? Math.min(1, Math.max(0, (t0 + P.cd_react - tReady) * g / D)) : 0;
+      x = sx * prog; y = sy * prog;
+      drones.push({ x, y, free: Math.max(t0 + P.cd_react, tReady), load: 0, n: 0, wp: [[tReady, 0, 0], [t0 + P.cd_react, x, y]], down: false });
+    } else {
+      const r = n === 1 ? 0 : zone * 0.6 * Math.sqrt((i + 0.5) / n), a = i * 2.39996;
+      x = r * Math.cos(a); y = r * Math.sin(a);
+      drones.push({ x, y, free: Math.max(t0 + P.cd_react, tDroneLaunch + P.cd_alt / P.cd_climb), load: 0, n: 0, wp: [[t0, x, y]], down: false });
+    }
+  }
+  const res = { tUp, tReady, drones, inZone: 0, hazInZone: 0, caught: 0, caughtM: 0, hazCaught: 0, netM, netE, V, wind: Wm, sigma: 0,
+    fail: { mesh: 0, tear: 0, recoil: 0, aim: 0, reach: 0, payload: 0, battery: 0, wind: 0, low: 0, skip: 0 }, catches: [] };
+  if (Wm >= V * 0.9) { // الرياح أقوى من قدرة الطائرة على الثبات
+    for (const f of frags) if (Math.hypot(f.ix, f.iy) <= zone) { res.inZone++; if (f.ke >= HAZ_J) res.hazInZone++; res.fail.wind++; }
+    res.used = 0; return res;
+  }
+  const cand = [];
+  for (const f of frags) {
+    if (Math.hypot(f.ix, f.iy) > zone) continue;
+    res.inZone++; const haz = f.ke >= HAZ_J; if (haz) res.hazInZone++;
+    if (P.cd_hazOnly && !haz) { res.fail.skip++; continue; }
+    if (f.tc === undefined) { res.fail.low++; continue; }
+    cand.push(f);
+  }
+  // الأولوية: الأسرع وصولاً أولاً (لا يمكن تأجيلها)
+  cand.sort((a, b) => a.tc - b.tc);
+  const dens = P.fr_density, mesh = P.cd_mesh / 100;
+  const sig = P.cd_err + gustSig * 0.5; res.sigma = sig;
+  for (const f of cand) {
+    const u = f.cu, Lc = Math.cbrt(f.m / dens) * 1.3;
+    if (Lc < mesh) { res.fail.mesh++; continue; }
+    if (0.5 * f.m * u * u > netE) { res.fail.tear++; continue; }
+    if (f.tc > tEndBattery) { res.fail.battery++; continue; }
+    let best = null, bestArr = Infinity, anyPayload = false, anyRecoil = false;
+    for (const d of drones) {
+      if (d.down) continue;
+      if (d.load + f.m + netM > P.cd_payload) { anyPayload = true; continue; }
+      if (f.m * u / (P.cd_mass + netM + d.load + f.m) > P.cd_dv) { anyRecoil = true; continue; }
+      const dx = f.cx - d.x, dy = f.cy - d.y, dist = Math.hypot(dx, dy);
+      let tt = 0;
+      if (dist > 0.5) { const g = groundSpeed(V, Wx, Wy, dx / dist, dy / dist); if (g <= 0.5) continue; tt = dist / g; }
+      const arr = d.free + tt;
+      if (arr <= f.tc - 2 && arr < bestArr) { best = d; bestArr = arr; }
+    }
+    if (!best) { if (anyRecoil && !anyPayload) res.fail.recoil++; else if (anyPayload && drones.every(d => d.down || d.load + f.m + netM > P.cd_payload)) res.fail.payload++; else res.fail.reach++; continue; }
+    // خطأ التموضع: هل تقع الشظية داخل مربع الشبكة؟
+    const ex = rng.n() * sig, ey = rng.n() * sig;
+    if (store) { best.wp.push([best.free, best.x, best.y]); best.wp.push([bestArr, f.cx, f.cy]); best.wp.push([f.tc, f.cx, f.cy]); }
+    best.x = f.cx; best.y = f.cy; best.free = f.tc + 3;
+    if (Math.abs(ex) > half || Math.abs(ey) > half) { res.fail.aim++; continue; }
+    best.load += f.m; best.n++;
+    if (best.load + netM > P.cd_payload * 0.95) best.down = true;
+    f.caught = true; f.by = drones.indexOf(best);
+    res.caught++; res.caughtM += f.m; if (f.ke >= HAZ_J) res.hazCaught++;
+    res.catches.push([f.tc, f.cx, f.cy]);
+  }
+  res.used = drones.filter(d => d.n).length;
+  return res;
+}
+
+if (typeof module !== 'undefined') module.exports = { runAll, simBM, simIC, buildAtmos, solvePitch, popAreas, debrisStats };
+
+// ===== الواجهة والعرض ثلاثي الأبعاد =====
+const $ = s => document.querySelector(s);
+const fmt = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+const km = (m, d = 2) => fmt(m / 1000, d);
+
+const SCHEMA = [
+  { id: 'bm', title: 'الصاروخ الباليستي', color: 'var(--tgt)', open: true, f: [
+    { id: 'bm_range', l: 'مسافة موقع الإطلاق عن الهدف المحمي', u: 'km', min: 30, max: 600, st: 1, v: 200 },
+    { id: 'bm_bearing', l: 'اتجاه موقع الإطلاق من الهدف', u: '°', min: 0, max: 359, st: 1, v: 270, h: '0 شمال، 90 شرق، 180 جنوب، 270 غرب' },
+    { id: 'bm_auto', l: 'حساب زاوية الإطلاق تلقائيًا لإصابة الهدف المحمي', type: 'chk', v: true },
+    { id: 'bm_traj', l: 'نوع المسار', type: 'sel', v: 'low', o: [['low', 'منخفض (مسار مضغوط)'], ['high', 'عالٍ (مسار مقوّس)']] },
+    { id: 'bm_pitch', l: 'زاوية الميل بعد التوجيه (يدوي)', u: '°', min: 5, max: 85, st: 0.5, v: 40, h: 'تُستخدم فقط إذا ألغيتِ الحساب التلقائي' },
+    { id: 'bm_m0', l: 'الكتلة عند الإطلاق', u: 'kg', min: 300, max: 40000, st: 50, v: 6000 },
+    { id: 'bm_mp', l: 'كتلة الوقود', u: 'kg', min: 100, max: 35000, st: 50, v: 4000 },
+    { id: 'bm_thrust', l: 'قوة الدفع', u: 'kN', min: 5, max: 1000, st: 1, v: 130 },
+    { id: 'bm_burn', l: 'زمن احتراق المحرك', u: 's', min: 3, max: 200, st: 1, v: 60 },
+    { id: 'bm_diam', l: 'القطر', u: 'm', min: 0.1, max: 2.5, st: 0.01, v: 0.88 },
+    { id: 'bm_cd', l: 'معامل السحب (دون صوتي)', u: 'Cd', min: 0.1, max: 1, st: 0.01, v: 0.3 },
+    { id: 'bm_man', l: 'مناورة الرأس عند العودة', u: 'g', min: 0, max: 15, st: 0.5, v: 0, h: 'تسارع جانبي متذبذب تحت 40 كم' },
+  ]},
+  { id: 'ic', title: 'الصاروخ الاعتراضي', color: 'var(--int)', open: true, f: [
+    { id: 'ic_tlaunch', l: 'وقت الإطلاق بعد إطلاق الباليستي', u: 's', min: 0, max: 900, st: 0.1, v: 170 },
+    { id: 'ic_east', l: 'موقع المنصة: شرق الهدف المحمي', u: 'km', min: -100, max: 100, st: 0.5, v: 0 },
+    { id: 'ic_north', l: 'موقع المنصة: شمال الهدف المحمي', u: 'km', min: -100, max: 100, st: 0.5, v: 5 },
+    { id: 'ic_m0', l: 'الكتلة عند الإطلاق', u: 'kg', min: 50, max: 5000, st: 10, v: 900 },
+    { id: 'ic_mp', l: 'كتلة الوقود', u: 'kg', min: 10, max: 4000, st: 10, v: 500 },
+    { id: 'ic_thrust', l: 'قوة الدفع', u: 'kN', min: 5, max: 600, st: 1, v: 100 },
+    { id: 'ic_burn', l: 'زمن الاحتراق', u: 's', min: 1, max: 80, st: 0.5, v: 12 },
+    { id: 'ic_diam', l: 'القطر', u: 'm', min: 0.1, max: 1.5, st: 0.01, v: 0.4 },
+    { id: 'ic_cd', l: 'معامل السحب', u: 'Cd', min: 0.1, max: 1, st: 0.01, v: 0.25 },
+    { id: 'ic_maxg', l: 'أقصى تسارع مناورة', u: 'g', min: 2, max: 80, st: 1, v: 30 },
+    { id: 'ic_N', l: 'ثابت التوجيه التناسبي N', u: '', min: 2, max: 6, st: 0.1, v: 4 },
+    { id: 'ic_noise', l: 'خطأ الحسّاس (ضوضاء زاوية خط الرؤية)', u: 'mrad', min: 0, max: 20, st: 0.1, v: 0.5 },
+    { id: 'ic_fuze', l: 'نصف قطر الصاعق التقاربي', u: 'm', min: 0.5, max: 60, st: 0.5, v: 15, h: 'أقل من 1 م يعني إصابة مباشرة فقط (hit-to-kill)' },
+    { id: 'ic_he', l: 'كتلة المتفجرات في الرأس', u: 'kg', min: 0, max: 200, st: 1, v: 25, h: '0 = اعتراض حركي بلا متفجرات' },
+    { id: 'ic_tmax', l: 'زمن التدمير الذاتي', u: 's', min: 10, max: 300, st: 1, v: 60 },
+    { id: 'ic_divert', l: 'محركات تحويل مسار (مناورة فوق الغلاف الجوي)', type: 'chk', v: false },
+  ]},
+  { id: 'at', title: 'الظروف الجوية', color: 'var(--accent)', open: false, f: [
+    { id: 'at_wspd', l: 'سرعة الرياح السطحية (على 10 م)', u: 'm/s', min: 0, max: 40, st: 0.5, v: 8 },
+    { id: 'at_wdir', l: 'اتجاه هبوب الرياح (من أين تأتي)', u: '°', min: 0, max: 359, st: 1, v: 300 },
+    { id: 'at_shear', l: 'معامل ازدياد الرياح مع الارتفاع', u: 'α', min: 0, max: 0.4, st: 0.01, v: 0.14, h: 'قانون القوة: v(h)=v₁₀(h/10)^α' },
+    { id: 'at_jet', l: 'التيار النفاث (أقصاه قرب 11 كم)', u: 'm/s', min: 0, max: 100, st: 1, v: 20 },
+    { id: 'at_gust', l: 'شدة الهبّات والاضطراب', u: '%', min: 0, max: 60, st: 1, v: 10 },
+    { id: 'at_T0', l: 'درجة الحرارة عند سطح الأرض', u: '°C', min: -30, max: 55, st: 1, v: 30 },
+    { id: 'at_P0', l: 'الضغط الجوي عند سطح الأرض', u: 'hPa', min: 900, max: 1060, st: 1, v: 1013 },
+  ]},
+  { id: 'fr', title: 'التشظي', color: 'var(--frag)', open: false, f: [
+    { id: 'fr_nt', l: 'عدد شظايا الباليستي', u: '', min: 5, max: 600, st: 1, v: 120 },
+    { id: 'fr_ni', l: 'عدد شظايا الاعتراضي', u: '', min: 5, max: 600, st: 1, v: 80 },
+    { id: 'fr_frac', l: 'نسبة الكتلة المتحولة إلى شظايا', u: '%', min: 5, max: 100, st: 1, v: 70 },
+    { id: 'fr_density', l: 'كثافة مادة الشظايا', u: 'kg/m³', min: 1500, max: 8000, st: 50, v: 4500, h: 'ألمنيوم ≈ 2700، فولاذ ≈ 7850' },
+    { id: 'fr_eff', l: 'نسبة طاقة الاصطدام المتحولة لسرعة شظايا', u: '%', min: 0, max: 50, st: 1, v: 10 },
+    { id: 'fr_rv', l: 'نجاة الرأس الحربي كقطعة ثقيلة واحدة', type: 'chk', v: false },
+    { id: 'fr_rvmass', l: 'كتلة القطعة الثقيلة', u: 'kg', min: 50, max: 3000, st: 10, v: 500 },
+    { id: 'seed', l: 'البذرة العشوائية', u: '#', min: 1, max: 9999, st: 1, v: 42, h: 'غيّريها لتجربة توزيع شظايا وهبّات مختلفة' },
+  ]},
+  { id: 'cd', title: 'طائرات الشبكات', color: '#5fe0b4', open: true, f: [
+    { id: 'cd_on', l: 'تفعيل طائرات الشبكات', type: 'chk', v: true },
+    { id: 'cd_plan', l: 'خطة الانتشار', type: 'sel', v: 'bases', o: [['bases', 'قواعد أرضية منتشرة مسبقًا باتجاه التهديد'], ['axis', 'تقلع من عند الهدف وتطير باتجاه التهديد'], ['ring', 'تحوم حول الهدف']] },
+    { id: 'cd_n', l: 'عدد الطائرات', u: '', min: 1, max: 120, st: 1, v: 30 },
+    { id: 'cd_zone', l: 'نصف قطر المنطقة المحمية', u: 'km', min: 1, max: 60, st: 0.5, v: 15, h: 'تلاحق الطائرات فقط الشظايا اللي بتطيح داخل هالمنطقة' },
+    { id: 'cd_hazOnly', l: 'تلاحق الشظايا الخطرة فقط (≥ 15 J)', type: 'chk', v: true },
+    { id: 'cd_detect', l: 'وقت كشف إطلاق الباليستي (إقلاع الطائرات)', u: 's', min: 0, max: 300, st: 1, v: 30 },
+    { id: 'cd_alt', l: 'ارتفاع تحليق الطائرات', u: 'm', min: 100, max: 4000, st: 50, v: 1000 },
+    { id: 'cd_climb', l: 'سرعة الصعود', u: 'm/s', min: 1, max: 20, st: 0.5, v: 6 },
+    { id: 'cd_speed', l: 'سرعة الطائرة في الهواء (مع شبكة 4 م)', u: 'm/s', min: 5, max: 60, st: 1, v: 20, h: 'الطائرات متعددة المراوح الثقيلة ≈ 15–25 م/ث. الشبكة الأكبر تبطّئها' },
+    { id: 'cd_react', l: 'زمن تتبع الشظايا بعد الانفجار', u: 's', min: 0, max: 120, st: 1, v: 15 },
+    { id: 'cd_mass', l: 'كتلة الطائرة', u: 'kg', min: 5, max: 400, st: 1, v: 60 },
+    { id: 'cd_payload', l: 'أقصى حمولة (شبكة + شظايا)', u: 'kg', min: 1, max: 300, st: 1, v: 30 },
+    { id: 'cd_dv', l: 'أقصى ارتداد تتحمله الطائرة', u: 'm/s', min: 0.5, max: 20, st: 0.5, v: 6, h: 'تغيّر سرعة الطائرة لحظة دخول الشظية = m·u/(M+حمولة)' },
+    { id: 'cd_endur', l: 'زمن طيران البطارية', u: 'min', min: 3, max: 90, st: 1, v: 30 },
+    { id: 'cd_net', l: 'طول ضلع الشبكة المربعة', u: 'm', min: 1, max: 12, st: 0.5, v: 4 },
+    { id: 'cd_mesh', l: 'حجم فتحة الشبكة', u: 'cm', min: 0.5, max: 20, st: 0.5, v: 5, h: 'الشظية الأصغر من الفتحة تمر منها' },
+    { id: 'cd_areal', l: 'كثافة مادة الشبكة', u: 'kg/m²', min: 0.02, max: 1.5, st: 0.01, v: 0.15, h: 'الشبكة الأثقل أقوى، بس تاكل من الحمولة' },
+    { id: 'cd_err', l: 'خطأ توقّع نقطة مرور الشظية', u: 'm', min: 0, max: 20, st: 0.1, v: 1.5 },
+  ]},
+];
+SCHEMA.push({ id: 'df', title: 'حرف مسار الصاروخ', color: '#ff6b8b', open: true, f: [
+  { id: 'df_on', l: 'حرف المسار بضربة جانبية بدل التدمير', type: 'chk', v: false },
+  { id: 'df_dir', l: 'اتجاه الدفعة', type: 'sel', v: 'auto', o: [['auto', 'تلقائي نحو المنطقة الخالية'], ['right', 'يمين اتجاه طيرانه'], ['left', 'يسار اتجاه طيرانه']] },
+  { id: 'df_dv', l: 'قوة الدفعة الجانبية (يمين/يسار)', u: 'm/s', min: 5, max: 500, st: 5, v: 100 },
+  { id: 'df_safeBear', l: 'اتجاه المنطقة الخالية من الهدف', u: '°', min: 0, max: 359, st: 1, v: 0, h: '0 شمال، 90 شرق، 180 جنوب، 270 غرب' },
+  { id: 'df_safeDist', l: 'بعد المنطقة الخالية عن الهدف', u: 'km', min: 1, max: 60, st: 0.5, v: 10 },
+  { id: 'df_safeR', l: 'نصف قطر المنطقة الخالية', u: 'km', min: 0.5, max: 20, st: 0.5, v: 4 },
+  { id: 'df_eff', l: 'كفاءة تحويل الضربة لدفعة جانبية', u: '%', min: 5, max: 60, st: 1, v: 35, h: 'ضربة مائلة: جزء بس من زخم الصاروخ الحارف يتحول لدفعة جانبية' },
+  { id: 'df_errV', l: 'خطأ في قوة الدفعة', u: '%', min: 0, max: 60, st: 1, v: 15 },
+  { id: 'df_errA', l: 'خطأ في اتجاه الدفعة', u: '°', min: 0, max: 45, st: 0.5, v: 8 },
+  { id: 'df_len', l: 'طول سطح الضربة (مدة التلامس)', u: 'm', min: 0.5, max: 500, st: 0.5, v: 4 },
+  { id: 'df_glim', l: 'أقصى تسارع جانبي يتحمله الصاروخ قبل ما يتكسر', u: 'g', min: 10, max: 5000, st: 10, v: 200 },
+]});
+SCHEMA.push({ id: 'pop', title: 'المناطق المأهولة', color: '#f59e0b', open: false, f: [
+  { id: 'pop_mode', l: 'وش فيه في طريق الصاروخ', type: 'sel', v: 'none', o: [['none', 'صحراء فاضية'], ['village', 'قرية على الطريق (25 كم)'], ['side', 'بلدة على جنب الطريق'], ['two', 'قريتين قريبة وبعيدة']] },
+  { id: 'pop_tr', l: 'نصف قطر المنطقة المأهولة حول الهدف', u: 'km', min: 0.5, max: 30, st: 0.5, v: 5 },
+]});
+const PRESETS = [
+  ['def', 'أساسي: مدى 200 كم، رياح معتدلة', {}],
+  ['high', 'اعتراض مبكر على ارتفاع عالٍ', { ic_divert: true }, 'early'],
+  ['low', 'اعتراض متأخر على ارتفاع منخفض', {}, 'late'],
+  ['wind', 'رياح قوية وتيار نفاث', { at_wspd: 18, at_jet: 65, at_gust: 30, at_wdir: 200 }],
+  ['man', 'رأس مناور 6g', { bm_man: 6 }],
+  ['noise', 'حسّاس ضعيف الدقة', { ic_noise: 6 }],
+  ['ktk', 'اعتراض حركي بلا متفجرات', { ic_he: 0, ic_fuze: 1.5, ic_noise: 0.1, ic_maxg: 40, fr_eff: 15 }],
+  ['rv', 'الرأس الحربي ينجو كقطعة ثقيلة', { fr_rv: true }],
+  ['short', 'مدى قصير 80 كم', { bm_range: 80, bm_m0: 2500, bm_mp: 1500, bm_thrust: 70, bm_burn: 25, bm_diam: 0.6 }, 'best'],
+  ['long', 'مدى 450 كم ومسار مقوّس', { bm_range: 450, bm_m0: 16000, bm_mp: 11500, bm_thrust: 330, bm_burn: 75, bm_diam: 1.1, bm_traj: 'high', ic_divert: true }, 'best'],
+];
+const DEF = {}; SCHEMA.forEach(g => g.f.forEach(f => DEF[f.id] = f.v));
+Object.assign(DEF, { mg_on: false, mg_fe: 50 });
+let P = { ...DEF };
+
+// ---------- بناء لوحة المعاملات ----------
+function buildParams() {
+  const root = $('#params'); let h = '';
+  h += buildSimple() + '<details class="adv"><summary>إعدادات متقدمة (أرقام دقيقة لمن يبغى يعدّل بنفسه)</summary>';
+  for (const g of SCHEMA) {
+    h += `<details class="grp" ${g.open ? 'open' : ''}><summary><i class="dot" style="background:${g.color}"></i>${g.title}</summary><div class="fields">`;
+    for (const f of g.f) {
+      if (f.type === 'chk') h += `<label class="chk"><input type="checkbox" id="p_${f.id}"> ${f.l}</label>`;
+      else if (f.type === 'sel') h += `<div class="f"><label for="p_${f.id}">${f.l}</label><select id="p_${f.id}">${f.o.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select></div>`;
+      else h += `<div class="f"><label for="p_${f.id}">${f.l}</label><div class="row"><input type="range" id="r_${f.id}" min="${f.min}" max="${f.max}" step="${f.st}" aria-label="${f.l}"><input type="number" id="p_${f.id}" min="${f.min}" max="${f.max}" step="${f.st}"><span class="unit">${f.u}</span></div>${f.h ? `<div class="hint">${f.h}</div>` : ''}</div>`;
+    }
+    if (g.id === 'bm') h += `<div class="warn" id="aimWarn" hidden></div>`;
+    h += `</div></details>`;
+  }
+  h += '</details>'; root.innerHTML = h;
+  for (const g of SCHEMA) for (const f of g.f) {
+    const el = $('#p_' + f.id), r = $('#r_' + f.id);
+    if (r) { r.addEventListener('input', () => { el.value = r.value; }); el.addEventListener('input', () => { r.value = el.value; }); }
+    const commit = () => { readParams(); schedule(); };
+    (r || el).addEventListener('change', commit); if (r) el.addEventListener('change', commit);
+  }
+  writeParams();
+}
+function writeParams() {
+  for (const g of SCHEMA) for (const f of g.f) {
+    const el = $('#p_' + f.id); if (f.type === 'chk') el.checked = !!P[f.id]; else el.value = P[f.id];
+    const r = $('#r_' + f.id); if (r) r.value = P[f.id];
+  }
+  $('#p_bm_pitch').disabled = $('#r_bm_pitch').disabled = !!P.bm_auto;
+  $('#p_fr_rvmass').disabled = $('#r_fr_rvmass').disabled = !P.fr_rv;
+}
+function readParams() {
+  for (const g of SCHEMA) for (const f of g.f) {
+    const el = $('#p_' + f.id);
+    if (f.type === 'chk') P[f.id] = el.checked; else if (f.type === 'sel') P[f.id] = el.value;
+    else { let v = parseFloat(el.value); if (!Number.isFinite(v)) v = f.v; P[f.id] = v; }
+  }
+  P._window = null;
+  writeParams();
+}
+let schedT = 0;
+function schedule() { clearTimeout(schedT); schedT = setTimeout(() => recompute(true), 120); }
+
+// ---------- three.js ----------
+let renderer, scene, camera, controls, dyn, dotTex;
+const V3 = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function makeDotTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.95)'); gr.addColorStop(0.6, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+function initScene() {
+  const el = $('#view');
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  el.appendChild(renderer.domElement);
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x070c14);
+  scene.fog = new THREE.Fog(0x070c14, 900, 2600);
+  camera = new THREE.PerspectiveCamera(50, 1, 0.01, 6000);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.497; controls.minDistance = 0.05; controls.maxDistance = 2500;
+  dotTex = makeDotTex();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshBasicMaterial({ color: 0x0e1726 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.01; scene.add(ground);
+  const g1 = new THREE.GridHelper(2000, 200, 0x22324a, 0x16243a); scene.add(g1);
+  const g2 = new THREE.GridHelper(20, 20, 0x2a3d58, 0x1b2b42); g2.position.y = 0.002; scene.add(g2);
+  for (const r of [10, 25, 50, 100, 200, 400]) {
+    const pts = []; for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * r, 0.003, Math.sin(a) * r)); }
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x3a5375, transparent: true, opacity: 0.55 })));
+  }
+  dyn = new THREE.Group(); scene.add(dyn);
+  const ro = new ResizeObserver(resize); ro.observe(el); resize();
+  controls.addEventListener('start', () => setViewBtn('free'));
+}
+function resize() {
+  const el = $('#view'), w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+function pointsObj(color, size, n = 1) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const m = new THREE.PointsMaterial({ color, size, map: dotTex, transparent: true, depthWrite: false, sizeAttenuation: false, alphaTest: 0.05 });
+  return new THREE.Points(g, m);
+}
+function lineFrom(pts, color, opacity = 1, dashed = false) {
+  const g = new THREE.BufferGeometry(); const a = new Float32Array(pts.length * 3);
+  pts.forEach((p, i) => { a[i * 3] = p.x; a[i * 3 + 1] = p.y; a[i * 3 + 2] = p.z; });
+  g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+  const m = dashed ? new THREE.LineDashedMaterial({ color, dashSize: 0.4, gapSize: 0.3, transparent: true, opacity }) : new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+  const l = new THREE.Line(g, m); if (dashed) l.computeLineDistances(); return l;
+}
+function clearDyn() { dyn.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); dyn.clear(); }
+
+// ---------- حالة التشغيل ----------
+let R = null, V = null, simT = 0, playing = false, speed = 5, tEnd = 1, viewMode = 'over';
+const SPEEDS = [1, 2, 5, 10, 25, 50, 100];
+const COL = { tgt: 0xff7a45, int: 0x38c6e8, frag: 0xffc24d, bad: 0xff5c6c, ok: 0x4ad295, def: 0x8fb4ff };
+
+function buildVisual() {
+  clearDyn(); labelsEl.innerHTML = '';
+  const { bm, ic, frags, st } = R; V = { lbl: [] };
+  // الباليستي
+  const tEndBM = ic.hit ? ic.event.t : bm.tImpact;
+  const bmPts = [], bmT = [];
+  for (let i = 0; i < bm.n; i += 5) { if (bm.T[i] > tEndBM) break; bmPts.push(V3(bm.X[i], bm.Y[i], bm.Z[i])); bmT.push(bm.T[i]); }
+  if (ic.hit) { bmPts.push(V3(ic.event.tx, ic.event.ty, ic.event.tz)); bmT.push(tEndBM); }
+  else { bmPts.push(V3(bm.impact.x, bm.impact.y, 0)); bmT.push(bm.tImpact); }
+  V.bmLine = lineFrom(bmPts, COL.tgt); V.bmT = bmT; dyn.add(V.bmLine);
+  V.bmShadow = lineFrom(bmPts.map(p => new THREE.Vector3(p.x, 0.004, p.z)), COL.tgt, 0.25); dyn.add(V.bmShadow);
+  // خط المسار الكامل المتوقع (شفاف)
+  const fullPts = []; for (let i = 0; i < bm.n; i += 10) fullPts.push(V3(bm.X[i], bm.Y[i], bm.Z[i]));
+  fullPts.push(V3(bm.impact.x, bm.impact.y, 0));
+  V.bmGhost = lineFrom(fullPts, COL.tgt, 0.18, true); dyn.add(V.bmGhost);
+  V.bmDot = pointsObj(COL.tgt, 11); dyn.add(V.bmDot);
+  // الاعتراضي
+  if (ic.launched && ic.path) {
+    const p = ic.path; const pts = p.X.map((x, i) => V3(x, p.Y[i], p.Z[i]));
+    V.icLine = lineFrom(pts, COL.int); V.icT = p.T; dyn.add(V.icLine);
+    V.icShadow = lineFrom(pts.map(q => new THREE.Vector3(q.x, 0.004, q.z)), COL.int, 0.25); dyn.add(V.icShadow);
+    V.icDot = pointsObj(COL.int, 10); dyn.add(V.icDot);
+  }
+  // علامات أرضية
+  const mk = (x, y, c, s) => { const o = pointsObj(c, s); o.geometry.attributes.position.setXYZ(0, x / 1000, 0.01, -y / 1000); dyn.add(o); return o; };
+  mk(0, 0, COL.def, 14); mk(bm.x0, bm.y0, COL.tgt, 9); mk(ic.lx, ic.ly, COL.int, 9);
+  addLabel(V3(0, 0, 0), 'الهدف المحمي', '(0, 0)');
+  addLabel(V3(bm.x0, bm.y0, 0), 'موقع إطلاق الباليستي', `(${km(bm.x0, 1)}, ${km(bm.y0, 1)}) km`);
+  addLabel(V3(ic.lx, ic.ly, 0), 'منصة الاعتراض', `(${km(ic.lx, 1)}, ${km(ic.ly, 1)}) km`);
+  // الحدث
+  if (ic.event && ic.event.type !== 'ground') {
+    const e = ic.event, ep = V3(e.ix, e.iy, e.iz);
+    V.boom = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: ic.hit ? 0xfff1c4 : COL.bad, transparent: true, opacity: 0.8, depthWrite: false }));
+    V.boom.position.copy(ep); V.boom.visible = false; dyn.add(V.boom);
+    V.drop = lineFrom([ep, new THREE.Vector3(ep.x, 0, ep.z)], 0xffffff, 0.45, true); V.drop.visible = false; dyn.add(V.drop);
+    V.evLbl = addLabel(ep, ic.hit ? 'نقطة الاعتراض' : 'تدمير ذاتي', `h = ${km(e.iz)} km`);
+    V.subLbl = addLabel(new THREE.Vector3(ep.x, 0, ep.z), 'الإسقاط الأرضي', `(${km(e.ix)}, ${km(e.iy)}) km`);
+  }
+  if (!ic.hit) {
+    V.impDot = mk(bm.impact.x, bm.impact.y, COL.bad, 14); V.impDot.visible = false;
+    V.impLbl = addLabel(V3(bm.impact.x, bm.impact.y, 0), 'ارتطام الباليستي', `يبعد ${km(Math.hypot(bm.impact.x, bm.impact.y))} km عن الهدف`);
+  }
+  // الشظايا
+  if (frags.length) {
+    const n = frags.length;
+    V.fr = pointsObj(0xffffff, 5, n); V.fr.material.vertexColors = true;
+    const col = new Float32Array(n * 3); const ms = frags.map(f => Math.log10(f.m)); const lo = Math.min(...ms), hi = Math.max(...ms);
+    const cA = new THREE.Color(0xffe08a), cB = new THREE.Color(0xff4d2e), tmp = new THREE.Color();
+    frags.forEach((f, i) => {
+      if (f.src === 'H') tmp.set(0xff2b6a); else tmp.copy(cA).lerp(cB, hi > lo ? (ms[i] - lo) / (hi - lo) : 0.5);
+      col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
+    });
+    V.fr.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); V.fr.material.color.set(0xffffff);
+    dyn.add(V.fr);
+    V.trails = new THREE.Group(); dyn.add(V.trails);
+    V.trailObjs = frags.map(f => {
+      const p = f.path; const pts = []; for (let i = 0; i < p.T.length; i++) pts.push(V3(p.X[i], p.Y[i], p.Z[i]));
+      const l = lineFrom(pts, f.src === 'I' ? 0x6fd3ec : f.src === 'H' ? 0xff2b6a : 0xffa35c, 0.22); V.trails.add(l); return l;
+    });
+    V.trails.visible = $('#showTrails').checked;
+    const far = st.farSub;
+    const ring = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2; ring.push(new THREE.Vector3(far.ix / 1000 + Math.cos(a) * 0.8, 0.01, -far.iy / 1000 + Math.sin(a) * 0.8)); }
+    V.farRing = lineFrom(ring, COL.frag); V.farRing.visible = false; dyn.add(V.farRing);
+    V.farLbl = addLabel(V3(far.ix, far.iy, 0), 'أبعد شظية', `${km(far.dSub)} km من نقطة الاعتراض`);
+    const nr = st.near; const ring2 = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2; ring2.push(new THREE.Vector3(nr.ix / 1000 + Math.cos(a) * 0.8, 0.01, -nr.iy / 1000 + Math.sin(a) * 0.8)); }
+    V.nearRing = lineFrom(ring2, COL.ok); V.nearRing.visible = false; dyn.add(V.nearRing);
+    V.nearLine = lineFrom([new THREE.Vector3(0, 0.012, 0), V3(nr.ix, nr.iy, 12)], COL.ok, 0.7, true); V.nearLine.visible = false; dyn.add(V.nearLine);
+    V.nearLbl = addLabel(V3(nr.ix, nr.iy, 0), 'أقرب شظية للهدف المحمي', `${km(nr.dDef)} km`);
+  }
+  if (R.mg && R.mg.path) {
+    const d = R.mg, p = d.path; const pts = p.X.map((x, i) => V3(x, p.Y[i], p.Z[i]));
+    V.mgLine = lineFrom(pts, 0xb48cff); V.mgT = p.T; dyn.add(V.mgLine);
+    V.mgDot = pointsObj(0xb48cff, 12); dyn.add(V.mgDot);
+    V.mgLand = addLabel(V3(d.ix, d.iy, 0), 'هبوط الطائرة المغناطيسية', `${fmt(d.capM, 0)} kg · ${fmt(d.ivz, 1)} m/s`);
+    V.mgChute = addLabel(V3(p.X[idxAt(p.T, d.tDeploy)], p.Y[idxAt(p.T, d.tDeploy)], d.zDeploy), 'فتح المظلة', `Ø ${fmt(d.chuteD, 1)} m`);
+  } else if (R.P.mg_on && ic.launched && ic.path) { V.mgDot = pointsObj(0xb48cff, 12); dyn.add(V.mgDot); }
+  if (R.cd) {
+    const zr = R.P.cd_zone; const ring = []; for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; ring.push(new THREE.Vector3(Math.cos(a) * zr, R.P.cd_alt / 1000, Math.sin(a) * zr)); }
+    V.cdZone = lineFrom(ring, 0x5fe0b4, 0.5, true); dyn.add(V.cdZone);
+    V.cdDots = pointsObj(0x5fe0b4, 9, R.cd.drones.length); dyn.add(V.cdDots);
+    const cs = R.cd.catches.slice().sort((a, b) => a[0] - b[0]); V.cdCatchT = cs.map(c => c[0]);
+    V.cdCatch = pointsObj(0xffffff, 7, Math.max(1, cs.length)); cs.forEach((c, i) => V.cdCatch.geometry.attributes.position.setXYZ(i, c[1] / 1000, R.P.cd_alt / 1000, -c[2] / 1000)); V.cdCatch.geometry.setDrawRange(0, 0); dyn.add(V.cdCatch);
+  }
+  if (R.df) {
+    const d = R.df, sf = d.safe;
+    const ring = []; for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2; ring.push(new THREE.Vector3(sf.x / 1000 + Math.cos(a) * sf.r / 1000, 0.02, -sf.y / 1000 + Math.sin(a) * sf.r / 1000)); }
+    dyn.add(lineFrom(ring, 0x6aa8ff, 0.9));
+    addLabel(V3(sf.x, sf.y, 0), 'المنطقة الخالية', `r = ${km(sf.r, 1)} km`);
+    const P0 = d.b0.path, P1 = d.body.path;
+    V.dfGhost = lineFrom(Array.from(P0.T, (_, i) => V3(P0.X[i], P0.Y[i], P0.Z[i])), 0xff7a45, 0.35, true); dyn.add(V.dfGhost);
+    V.dfLine = lineFrom(Array.from(P1.T, (_, i) => V3(P1.X[i], P1.Y[i], P1.Z[i])), 0xff6b8b, d.broken ? 0.6 : 1, d.broken); V.dfT = P1.T; dyn.add(V.dfLine);
+    V.dfMC = pointsObj(0xff9fb0, 4, d.mc.length); d.mc.forEach((q, i) => V.dfMC.geometry.attributes.position.setXYZ(i, q[0] / 1000, 0.015, -q[1] / 1000)); dyn.add(V.dfMC);
+    V.dfOld = addLabel(V3(d.b0.ix, d.b0.iy, 0), 'كان بيطيح هنا', `${km(Math.hypot(d.b0.ix, d.b0.iy), 1)} km من الهدف`);
+    V.dfNew = addLabel(V3(d.body.ix, d.body.iy, 0), d.broken ? 'وين تطيح القطع الثقيلة بعد الحرف' : 'يطيح هنا بعد الحرف', `${km(Math.hypot(d.body.ix, d.body.iy), 1)} km من الهدف`);
+    if (!d.broken) { V.dfDot = pointsObj(0xff6b8b, 12); dyn.add(V.dfDot); }
+  }
+  if (R.areas) {
+    R.areas.forEach(a => {
+      const m = new THREE.Mesh(new THREE.CircleGeometry(a.r / 1000, 64), new THREE.MeshBasicMaterial({ color: a.tgt ? 0x3b82f6 : 0xf59e0b, transparent: true, opacity: 0.28, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.set(a.x / 1000, 0.006, -a.y / 1000); dyn.add(m);
+      if (!a.tgt) addLabel(V3(a.x, a.y, 0), a.name, `r = ${km(a.r, 0)} km`);
+    });
+  }
+  if (R.ds && R.ds.hit) {
+    const ds = R.ds, ring = [];
+    for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; ring.push(new THREE.Vector3(ds.gx / 1000 + Math.cos(a) * ds.R90 / 1000, 0.03, -ds.gy / 1000 + Math.sin(a) * ds.R90 / 1000)); }
+    V.dzRing = lineFrom(ring, 0xff4d6d, 0.95, true); V.dzRing.visible = false; dyn.add(V.dzRing);
+    V.dzLbl = addLabel(V3(ds.gx, ds.gy - ds.R90, 0), 'دائرة الخطر (90%)', `r = ${km(ds.R90, 1)} km`); V.dzLbl.show = false;
+  }
+  tEnd = Math.max(R.bm.tImpact, ic.tEnd || 0, st.last || 0, R.mg && R.mg.it || 0, R.df ? R.df.body.it : 0) + 2;
+  const sc = $('#scrub'); sc.max = tEnd.toFixed(1);
+  if (simT > tEnd) simT = tEnd;
+}
+const labelsEl = document.getElementById('labels');
+function addLabel(pos, title, sub) {
+  const d = document.createElement('div'); d.className = 'lbl'; d.innerHTML = `${title}${sub ? ` <small class="ltr">${sub}</small>` : ''}`;
+  labelsEl.appendChild(d); const o = { pos: pos.clone(), el: d, show: true }; V.lbl.push(o); return o;
+}
+function idxAt(T, t) { let lo = 0, hi = T.length - 1; if (t <= T[0]) return 0; if (t >= T[hi]) return hi; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= t) lo = m; else hi = m; } return lo; }
+function interp(p, t, out) {
+  const T = p.T, n = T.length; if (t <= T[0]) { out.set(p.X[0], p.Y[0], p.Z[0]); return 0; }
+  if (t >= T[n - 1]) { out.set(p.X[n - 1], p.Y[n - 1], p.Z[n - 1]); return n - 1; }
+  const i = idxAt(T, t), f = (t - T[i]) / (T[i + 1] - T[i]);
+  out.set(p.X[i] + (p.X[i + 1] - p.X[i]) * f, p.Y[i] + (p.Y[i + 1] - p.Y[i]) * f, p.Z[i] + (p.Z[i + 1] - p.Z[i]) * f); return i;
+}
+const tmpS = {}, tmpV = new THREE.Vector3(), tv = new THREE.Vector3();
+function updateVisual() {
+  if (!R) return;
+  const { bm, ic, frags } = R, t = simT;
+  const hitT = ic.hit ? ic.event.t : Infinity;
+  // الباليستي
+  const tb = Math.min(t, ic.hit ? hitT : bm.tImpact);
+  bmState(bm, tb, tmpS);
+  const bmAlive = t < Math.min(hitT, bm.tImpact);
+  V.bmDot.visible = bmAlive;
+  V.bmDot.geometry.attributes.position.setXYZ(0, tmpS.x / 1000, tmpS.z / 1000, -tmpS.y / 1000); V.bmDot.geometry.attributes.position.needsUpdate = true;
+  const nb = idxAt(V.bmT, t) + 1; V.bmLine.geometry.setDrawRange(0, t >= V.bmT[V.bmT.length - 1] ? V.bmT.length : nb); V.bmShadow.geometry.setDrawRange(0, V.bmLine.geometry.drawRange.count);
+  let icInfo = null;
+  if (V.icLine) {
+    const p = ic.path; const started = t >= ic.tL; const ended = t >= ic.tEnd;
+    const k = started ? idxAt(p.T, t) + 1 : 0; V.icLine.geometry.setDrawRange(0, ended ? p.T.length : k); V.icShadow.geometry.setDrawRange(0, V.icLine.geometry.drawRange.count);
+    interp(p, t, tv); V.icDot.visible = started && !ended;
+    V.icDot.geometry.attributes.position.setXYZ(0, tv.x / 1000, tv.z / 1000, -tv.y / 1000); V.icDot.geometry.attributes.position.needsUpdate = true;
+    if (started && !ended) icInfo = { x: tv.x, y: tv.y, z: tv.z };
+  }
+  if (V.mgDot) {
+    const d = R.mg; const before = !d || t < d.t0;
+    if (before) { V.mgDot.visible = !!icInfo; if (icInfo) V.mgDot.geometry.attributes.position.setXYZ(0, icInfo.x / 1000 + 0.15, icInfo.z / 1000 + 0.1, -icInfo.y / 1000); }
+    else { interp(d.path, t, tv); V.mgDot.visible = t < d.it; V.mgDot.geometry.attributes.position.setXYZ(0, tv.x / 1000, Math.max(tv.z / 1000, 0.004), -tv.y / 1000); }
+    V.mgDot.geometry.attributes.position.needsUpdate = true;
+    if (V.mgLine) { V.mgLine.geometry.setDrawRange(0, before ? 0 : idxAt(V.mgT, t) + 1); V.mgLand.show = t >= d.it; V.mgChute.show = t >= d.tDeploy; }
+  }
+  if (V.dfLine) {
+    const d = R.df, on = t >= d.body.t0;
+    V.dfLine.geometry.setDrawRange(0, on ? idxAt(V.dfT, t) + 1 : 0); V.dfMC.visible = t >= d.body.it; V.dfNew.show = t >= d.body.it; V.dfOld.show = on;
+    if (V.dfDot) { interp(d.body.path, t, tv); V.dfDot.visible = on && t < d.body.it; V.dfDot.geometry.attributes.position.setXYZ(0, tv.x / 1000, tv.z / 1000, -tv.y / 1000); V.dfDot.geometry.attributes.position.needsUpdate = true; }
+  }
+  if (V.dzRing) { const on = t >= R.ic.event.t; V.dzRing.visible = on; V.dzLbl.show = on; }
+  // الانفجار
+  if (V.boom) {
+    const e = ic.event, dtb = t - e.t;
+    V.boom.visible = dtb >= 0 && dtb < 3; if (V.boom.visible) { const s = 0.15 + dtb * 1.2; V.boom.scale.setScalar(s); V.boom.material.opacity = Math.max(0, 0.85 * (1 - dtb / 3)); }
+    V.drop.visible = dtb >= 0; V.evLbl.show = dtb >= 0; V.subLbl.show = dtb >= 0;
+  }
+  if (V.impDot) { const sh = t >= bm.tImpact; V.impDot.visible = sh; V.impLbl.show = sh; }
+  // الشظايا
+  let airborne = 0, landed = 0, caught = 0;
+  if (V.fr) {
+    const pos = V.fr.geometry.attributes.position; const on = t >= frags[0].t0;
+    V.fr.visible = on; V.trails.visible = on && $('#showTrails').checked;
+    if (on) {
+      frags.forEach((f, i) => {
+        const p = f.path; const k = interp(p, t, tv);
+        const gone = f.caught && t >= f.tc;
+        if (gone) pos.setXYZ(i, 0, -5, 0); else pos.setXYZ(i, tv.x / 1000, Math.max(tv.z / 1000, 0.004), -tv.y / 1000);
+        if (gone) caught++; else if (t >= f.it) landed++; else airborne++;
+        if (V.trails.visible) V.trailObjs[i].geometry.setDrawRange(0, f.caught && t >= f.tc ? f.ci + 1 : t >= f.it ? p.T.length : k + 1);
+      });
+      pos.needsUpdate = true;
+    }
+    const farOn = t >= R.st.farSub.it; V.farRing.visible = farOn; V.farLbl.show = farOn;
+    const nearOn = t >= R.st.near.it; V.nearRing.visible = nearOn; V.nearLine.visible = nearOn; V.nearLbl.show = nearOn;
+  }
+  // HUD
+  const st = !ic.launched ? (t < bm.tImpact ? 'الباليستي في الجو' : 'ارتطم الباليستي') : t < ic.tL ? 'الباليستي في الجو — الاعتراضي لم يُطلق' : (ic.hit && t >= hitT && R.df && !R.df.broken) ? (t < R.df.body.it ? 'تم حرف الصاروخ — نازل باتجاه جديد' : 'سقط الصاروخ في مكانه الجديد') : (ic.hit && t >= hitT) ? (airborne ? 'تم الاعتراض — الشظايا تتساقط' : 'تم الاعتراض — سقطت كل الشظايا') : (ic.event && t >= ic.event.t && !ic.hit) ? (t < bm.tImpact ? 'فشل الاعتراض — الباليستي مستمر' : 'فشل الاعتراض — ارتطم الباليستي') : 'الاعتراضي في الطريق';
+  const stc = (ic.hit && t >= hitT) ? 'var(--ok)' : (ic.event && !ic.hit && t >= ic.event.t) ? 'var(--bad)' : 'var(--fg)';
+  let rows = '';
+  if (bmAlive) {
+    atm(R.A, tmpS.z); const sp = Math.hypot(tmpS.vx, tmpS.vy, tmpS.vz);
+    rows += `<tr><td>ارتفاع الباليستي</td><td>${km(tmpS.z)} km</td></tr><tr><td>سرعته</td><td>${fmt(sp, 0)} m/s · M${fmt(sp / AT_a, 2)}</td></tr><tr><td>بعده عن الهدف</td><td>${km(Math.hypot(tmpS.x, tmpS.y))} km</td></tr>`;
+  }
+  if (icInfo) {
+    rows += `<tr><td>ارتفاع الاعتراضي</td><td>${km(icInfo.z)} km</td></tr>`;
+    if (bmAlive) rows += `<tr><td>المسافة بينهما</td><td>${km(Math.hypot(icInfo.x - tmpS.x, icInfo.y - tmpS.y, icInfo.z - tmpS.z))} km</td></tr>`;
+  }
+  if (V.fr && t >= frags[0].t0) rows += `<tr><td>شظايا في الجو / سقطت</td><td>${airborne} / ${landed}</td></tr>` + (R.cd ? `<tr><td>التقطتها الطائرات</td><td>${caught}</td></tr>` : '');
+  if (V.cdDots) {
+    const pa = V.cdDots.geometry.attributes.position;
+    R.cd.drones.forEach((d, i) => {
+      const w = d.wp; let x = w[0][1], y = w[0][2];
+      for (let j = 0; j < w.length; j++) { if (t >= w[j][0]) { x = w[j][1]; y = w[j][2]; } else { if (j > 0) { const f = (t - w[j - 1][0]) / (w[j][0] - w[j - 1][0]); x = w[j - 1][1] + (w[j][1] - w[j - 1][1]) * f; y = w[j - 1][2] + (w[j][2] - w[j - 1][2]) * f; } break; } }
+      const zz = R.P.cd_alt * Math.min(1, Math.max(0, (t - R.cd.tUp) / (R.cd.tReady - R.cd.tUp)));
+      pa.setXYZ(i, x / 1000, Math.max(zz, 5) / 1000, -y / 1000);
+    });
+    pa.needsUpdate = true;
+    V.cdCatch.geometry.setDrawRange(0, R.cd.catches.length ? idxAt(V.cdCatchT, t) + (t >= V.cdCatchT[0] ? 1 : 0) : 0);
+  }
+  $('#hud').innerHTML = `<div class="st" style="color:${stc}">${st}</div><table>${rows}</table>`;
+  $('#clock').textContent = `t = ${fmt(t, 1)} s`;
+  $('#scrub').value = t;
+  $('#fireNow').disabled = !(t < bm.tImpact - 1);
+  // متابعة الكاميرا
+  if (viewMode === 'follow' && bmAlive) {
+    const tgt = V3(tmpS.x, tmpS.y, tmpS.z); const d = tgt.clone().sub(controls.target);
+    controls.target.add(d); camera.position.add(d);
+  }
+}
+function updateLabels() {
+  const w = labelsEl.clientWidth, h = labelsEl.clientHeight;
+  for (const l of V.lbl) {
+    tmpV.copy(l.pos).project(camera);
+    const vis = l.show && tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1;
+    l.el.hidden = !vis; if (vis) l.el.style.left = ((tmpV.x + 1) / 2 * w) + 'px', l.el.style.top = ((1 - tmpV.y) / 2 * h) + 'px';
+  }
+}
+let lastFrame = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  if (playing && R) { simT += dt * speed; if (simT >= tEnd) { simT = tEnd; setPlaying(false); } }
+  if (R) updateVisual();
+  controls.update(); renderer.render(scene, camera); if (V) updateLabels();
+  requestAnimationFrame(loop);
+}
+function setPlaying(p) { playing = p; $('#play').textContent = p ? '❚❚ إيقاف' : '▶ تشغيل'; }
+
+// ---------- الكاميرا ----------
+function setViewBtn(v) { viewMode = v; document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function setView(v) {
+  setViewBtn(v); if (!R) return;
+  const { bm, ic, st } = R; const e = ic.event;
+  if (v === 'over') {
+    const cx = (bm.x0 + 0) / 2000, cy = -(bm.y0) / 2000; const span = Math.max(60, Math.hypot(bm.x0, bm.y0) / 1000, bm.apogee / 1000 * 2);
+    const nx = -bm.dy, ny = -bm.dx; // عمودي على خط الطيران
+    controls.target.set(cx, bm.apogee / 3000, cy);
+    camera.position.set(cx + bm.dy * span * 0.9 + bm.dx * 0.25 * span, span * 0.45, cy + bm.dx * span * 0.9 + bm.dy * 0.25 * span);
+  } else if (v === 'follow') {
+    bmState(bm, Math.min(simT, bm.tImpact), tmpS); const p = V3(tmpS.x, tmpS.y, tmpS.z);
+    controls.target.copy(p); camera.position.set(p.x + bm.dy * 25 - bm.dx * 15, p.y + 8, p.z + bm.dx * 25 + bm.dy * 15);
+  } else if (v === 'int' && e) {
+    const p = V3(e.ix, e.iy, e.iz); controls.target.copy(p);
+    camera.position.set(p.x + 12, p.y + 4, p.z + 12);
+  } else if (v === 'top') {
+    const c = e ? V3(e.ix, e.iy, 0) : V3(bm.impact.x, bm.impact.y, 0);
+    const span = st.far ? Math.max(20, st.farSub.dSub / 1000 * 2.6) : 40;
+    controls.target.copy(c); camera.position.set(c.x, span, c.z + 0.01);
+  }
+  controls.update();
+}
+
+// ---------- الحساب ----------
+let aimCache = null, aimKey = '';
+function aimFor(Pp) {
+  const key = JSON.stringify(['bm_range', 'bm_bearing', 'bm_traj', 'bm_m0', 'bm_mp', 'bm_thrust', 'bm_burn', 'bm_diam', 'bm_cd', 'bm_man', 'at_T0', 'at_P0', 'at_wspd', 'at_wdir', 'at_shear', 'at_jet', 'at_gust', 'seed'].map(k => Pp[k]));
+  if (key !== aimKey) { aimCache = solvePitch(Pp, buildAtmos(Pp), Pp.seed); aimKey = key; }
+  return aimCache;
+}
+function recompute(keepT) {
+  $('#busy').hidden = false;
+  setTimeout(() => {
+    const t0 = performance.now();
+    R = runAll(P, { store: true, aim: P.bm_auto ? aimFor(P) : null });
+    R.ms = performance.now() - t0;
+    const aw = $('#aimWarn');
+    if (P.bm_auto && R.aim && !R.aim.reachable) { aw.hidden = false; aw.textContent = `أقصى مدى لهذا الصاروخ ≈ ${km(R.aim.rmax, 0)} كم، أقل من المسافة المطلوبة. استُخدمت زاوية أقصى مدى.`; } else aw.hidden = true;
+    const first = !V; buildVisual();
+    if (!keepT) simT = 0;
+    if (first) setView('over'); else if (viewMode !== 'free') setView(viewMode);
+    renderResults(); renderFrags(); if (typeof drawTiming === 'function' && !$('#pane-timing').hidden) drawTiming();
+    $('#busy').hidden = true;
+  }, 20);
+}
+
+// ---------- النتائج ----------
+const reasonTxt = { hit: 'تم الاعتراض', miss: 'أخطأ الهدف ثم دُمّر ذاتيًا', timeout: 'انتهى زمن الطيران قبل الوصول — تدمير ذاتي', ground: 'سقط الاعتراضي على الأرض', 'tgt-ground': 'ارتطم الباليستي قبل الالتقاء', late: 'لم يُطلق: الباليستي ارتطم قبل وقت الإطلاق' };
+function renderResults() {
+  const { bm, ic, st, pitch } = R; const e = ic.event;
+  let h = `<div class="toolbar"><span class="pill ${ic.hit ? 'ok' : 'bad'}">${ic.hit ? 'نجح الاعتراض' : 'فشل الاعتراض'}</span><span class="note">${reasonTxt[ic.reason] || ''} · زمن الحساب ${fmt(R.ms, 0)} ms</span></div><div class="cards">`;
+  h += `<div class="card"><h4>أقرب مسافة بين الصاروخين</h4><div class="big">${fmt(ic.minD, ic.minD < 100 ? 1 : 0)} m</div><div class="sub">fuze radius ${P.ic_fuze} m</div></div>`;
+  if (ic.hit) {
+    h += `<div class="card"><h4>ارتفاع الاعتراض</h4><div class="big">${km(e.iz)} km</div><div class="sub">t = ${fmt(e.t, 2)} s · ${fmt(e.t - ic.tL, 1)} s after launch</div></div>`;
+    h += `<div class="card"><h4>موقع الاعتراض (شرق، شمال)</h4><div class="big ltr" style="font-size:16px">${km(e.ix)}, ${km(e.iy)} km</div><div class="sub">${km(Math.hypot(e.ix, e.iy))} km from defended point</div></div>`;
+    h += `<div class="card"><h4>سرعة التقارب</h4><div class="big">${fmt(e.vc, 0)} m/s</div><div class="sub">Mach ≈ ${fmt(e.vc / 340, 1)}</div></div>`;
+  } else {
+    const d = Math.hypot(bm.impact.x, bm.impact.y);
+    h += `<div class="card"><h4>ارتطام الباليستي</h4><div class="big">${km(d)} km</div><div class="sub">من الهدف المحمي · (${km(bm.impact.x)}, ${km(bm.impact.y)})</div></div>`;
+    h += `<div class="card"><h4>سرعة الارتطام</h4><div class="big">${fmt(bm.impact.v, 0)} m/s</div><div class="sub">KE ≈ ${fmt(0.5 * bm.impact.m * bm.impact.v ** 2 / 1e6, 0)} MJ</div></div>`;
+  }
+  if (st.n) {
+    h += `<div class="card" style="border-color:var(--frag)"><h4>أبعد شظية عن نقطة الاعتراض الأرضية</h4><div class="big" style="color:var(--frag)">${km(st.farSub.dSub)} km</div><div class="sub">(${km(st.farSub.ix)}, ${km(st.farSub.iy)}) · ${fmt(st.farSub.m, st.farSub.m < 1 ? 3 : 1)} kg</div></div>`;
+    h += `<div class="card" style="border-color:var(--ok)"><h4>أقرب شظية للهدف المحمي</h4><div class="big" style="color:var(--ok)">${km(st.near.dDef)} km</div><div class="sub">(${km(st.near.ix)}, ${km(st.near.iy)}) · ${fmt(st.near.m, st.near.m < 1 ? 3 : 1)} kg · ${fmt(st.near.ke, 0)} J</div></div>`;
+    h += `<div class="card"><h4>أقرب شظية لنقطة الاعتراض الأرضية</h4><div class="big">${km(st.nearSub.dSub)} km</div><div class="sub">(${km(st.nearSub.ix)}, ${km(st.nearSub.iy)}) · ${fmt(st.nearSub.m, st.nearSub.m < 1 ? 3 : 1)} kg</div></div>`;
+    h += `<div class="card"><h4>أبعد شظية عن الهدف المحمي</h4><div class="big">${km(st.far.dDef)} km</div><div class="sub">(${km(st.far.ix)}, ${km(st.far.iy)}) · ${fmt(st.far.m, st.far.m < 1 ? 3 : 1)} kg</div></div>`;
+  }
+  h += `</div><div class="two" style="margin-top:12px"><div class="card"><h4>الصاروخ الباليستي</h4><dl class="kv">
+    <dt>زاوية الميل</dt><dd>${fmt(pitch, 2)}°</dd><dt>أقصى ارتفاع</dt><dd>${km(bm.apogee)} km</dd><dt>سرعة انتهاء الاحتراق</dt><dd>${fmt(bm.vbo, 0)} m/s</dd>
+    <dt>أقصى سرعة</dt><dd>${fmt(bm.maxV, 0)} m/s</dd><dt>زمن الطيران الكامل (بلا اعتراض)</dt><dd>${fmt(bm.tImpact, 1)} s</dd>
+    <dt>انحراف جانبي بسبب الرياح</dt><dd>${fmt(bm.cross, 0)} m</dd><dt>نقطة السقوط بلا اعتراض</dt><dd>(${km(bm.impact.x)}, ${km(bm.impact.y)}) km</dd></dl></div>
+    <div class="card"><h4>الصاروخ الاعتراضي</h4><dl class="kv">
+    <dt>وقت الإطلاق</dt><dd>${fmt(ic.tL, 1)} s</dd><dt>سرعة تقريبية عند انتهاء الاحتراق</dt><dd>${fmt(ic.vbo || 0, 0)} m/s</dd>
+    <dt>زمن الطيران</dt><dd>${ic.launched ? fmt(ic.tEnd - ic.tL, 1) + ' s' : '—'}</dd><dt>الحالة</dt><dd style="font-family:var(--f-ui)">${reasonTxt[ic.reason] || ''}</dd></dl></div>`;
+  if (st.n) h += `<div class="card"><h4>إحصاءات الشظايا</h4><dl class="kv">
+    <dt>عدد الشظايا</dt><dd>${st.n}</dd><dt>متوسط البعد عن الإسقاط الأرضي</dt><dd>${km(st.meanSub)} km</dd>
+    <dt>مساحة منطقة السقوط (الغلاف المحدب)</dt><dd>${fmt(st.hull, 1)} km²</dd><dt>شظايا خطرة (طاقة ≥ ${HAZ_J} J)</dt><dd>${st.haz} من ${st.n}</dd>
+    <dt>آخر شظية تصل الأرض عند</dt><dd>t = ${fmt(st.last, 0)} s</dd></dl></div>`;
+  h += `</div>`;
+  $('#pane-res').innerHTML = plainSummary() + '<details class="more"><summary>تفاصيل بالأرقام</summary>' + h + '</details>';
+}
+let fragSort = { k: 'dSub', dir: -1 }, fragAll = false;
+function renderFrags() {
+  const { frags, st, ic } = R; const el = $('#pane-frag');
+  if (!frags.length) { el.innerHTML = '<p class="note" style="color:var(--muted)">لا توجد شظايا في هذه المحاولة: الاعتراضي لم ينفجر في الجو.</p>'; return; }
+  const cols = [['i', '#'], ['src', 'المصدر'], ['m', 'الكتلة kg'], ['ix', 'شرق km'], ['iy', 'شمال km'], ['dSub', 'البعد عن الإسقاط km'], ['dDef', 'البعد عن الهدف km'], ['iv', 'سرعة الارتطام m/s'], ['ke', 'الطاقة J'], ['ft', 'زمن السقوط s']];
+  frags.forEach((f, i) => { f.i = i + 1; f.ft = f.it - f.t0; });
+  const rows = frags.slice().sort((a, b) => (a[fragSort.k] > b[fragSort.k] ? 1 : a[fragSort.k] < b[fragSort.k] ? -1 : 0) * fragSort.dir);
+  const shown = fragAll ? rows : rows.slice(0, 60);
+  const srcN = { T: 'باليستي', I: 'اعتراضي', H: 'رأس حربي' };
+  let h = `<div class="toolbar"><button id="copyCsv">نسخ الجدول CSV</button><button id="toggleAll">${fragAll ? 'أول 60 فقط' : `عرض الكل (${frags.length})`}</button><span class="note">اضغطي على عنوان العمود للترتيب. الإحداثيات بالكيلومتر من الهدف المحمي (0، 0). المظلل بالأصفر أبعد شظية، وبالأخضر أقرب شظية للهدف المحمي.</span></div><div class="tblwrap"><table class="data"><thead><tr>`;
+  h += cols.map(c => `<th data-k="${c[0]}">${c[1]}${fragSort.k === c[0] ? (fragSort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>';
+  for (const f of shown) {
+    h += `<tr class="${f === st.farSub ? 'far' : f === st.near ? 'near' : ''}"><td>${f.i}</td><td><span class="tag ${f.src}">${srcN[f.src]}</span>${f.caught ? ' <span class="tag C">التُقطت</span>' : ''}</td><td>${fmt(f.m, f.m < 1 ? 4 : 2)}</td><td>${km(f.ix, 3)}</td><td>${km(f.iy, 3)}</td><td>${km(f.dSub, 3)}</td><td>${km(f.dDef, 3)}</td><td>${fmt(f.iv, 1)}</td><td style="color:${f.haz ? 'var(--bad)' : 'inherit'}">${fmt(f.ke, f.ke < 10 ? 2 : 0)}</td><td>${fmt(f.ft, 1)}</td></tr>`;
+  }
+  h += '</tbody></table></div>';
+  el.innerHTML = h;
+  el.querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; fragSort = { k, dir: fragSort.k === k ? -fragSort.dir : -1 }; renderFrags(); });
+  $('#toggleAll').onclick = () => { fragAll = !fragAll; renderFrags(); };
+  $('#copyCsv').onclick = () => {
+    const csv = ['id,source,mass_kg,east_m,north_m,dist_from_intercept_ground_m,dist_from_defended_m,impact_speed_ms,kinetic_energy_J,fall_time_s,impact_time_s']
+      .concat(rows.map(f => [f.i, f.src, f.m.toFixed(4), f.ix.toFixed(1), f.iy.toFixed(1), f.dSub.toFixed(1), f.dDef.toFixed(1), f.iv.toFixed(2), f.ke.toFixed(2), f.ft.toFixed(2), f.it.toFixed(2)].join(','))).join('\n');
+    copyText(csv, $('#copyCsv'));
+  };
+}
+function copyText(txt, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = 'نُسخ ✓'; setTimeout(() => btn.textContent = o, 1500); };
+  try { navigator.clipboard.writeText(txt).then(done, () => fallbackCopy(txt, done)); } catch { fallbackCopy(txt, done); }
+}
+function fallbackCopy(txt, done) { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch { } ta.remove(); }
+
+// ---------- مسح وقت الإطلاق ----------
+function sweep(Pp, step) {
+  const A = buildAtmos(Pp); const aim = Pp.bm_auto ? aimFor(Pp) : null;
+  const bm = simBM(Pp, A, Pp.seed, { pitch: aim ? aim.pitch : Pp.bm_pitch, store: true });
+  const out = []; step = step || Math.max(0.5, bm.tImpact / 220);
+  for (let t = 0; t < bm.tImpact - 1; t += step) {
+    const ic = simIC({ ...Pp, ic_tlaunch: t }, A, bm, Pp.seed, {});
+    out.push({ t, hit: ic.hit, miss: ic.minD, alt: ic.hit ? ic.event.iz : null });
+  }
+  return { out, bm };
+}
+function pickBest(res, mode) {
+  const hits = res.out.filter(r => r.hit);
+  if (!hits.length) return res.out.reduce((a, b) => b.miss < a.miss ? b : a);
+  if (mode === 'early') return hits.reduce((a, b) => b.alt > a.alt ? b : a);
+  if (mode === 'late') { const l = hits[hits.length - 1]; return hits[Math.max(0, hits.length - 3)] || l; }
+  const mid = hits[Math.floor(hits.length * 0.55)]; return mid;
+}
+let lastSweep = null;
+function drawSweep() {
+  const c = $('#sweepChart'); const dpr = Math.min(devicePixelRatio, 2); const W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  if (!lastSweep) { g.fillStyle = css('--muted'); g.font = '13px ' + css('--f-ui'); g.textAlign = 'center'; g.fillText('اضغطي «احسب لكل أوقات الإطلاق»', W / 2, H / 2); return; }
+  const d = lastSweep.out, tmax = lastSweep.bm.tImpact;
+  const L = 56, Rr = 56, T = 16, B = 36, pw = W - L - Rr, ph = H - T - B;
+  const ymin = 0, ymax = 6; // log10 m
+  const X = t => L + t / tmax * pw, Y = m => T + ph - (Math.log10(Math.max(m, 1)) - ymin) / (ymax - ymin) * ph;
+  const altMax = Math.max(10000, ...d.filter(r => r.alt).map(r => r.alt)) * 1.1;
+  const YA = a => T + ph - a / altMax * ph;
+  g.font = '11px ' + css('--f-num'); g.strokeStyle = css('--line'); g.fillStyle = css('--muted'); g.lineWidth = 1;
+  for (let k = 0; k <= 6; k++) { const y = Y(10 ** k); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.textAlign = 'right'; g.fillText(['1 m', '10 m', '100 m', '1 km', '10 km', '100 km', '1000 km'][k], L - 6, y + 4); }
+  for (let k = 0; k <= 5; k++) { const a = altMax / 5 * k; g.textAlign = 'left'; g.fillStyle = css('--accent'); g.fillText(km(a, 0) + ' km', L + pw + 6, YA(a) + 4); }
+  g.fillStyle = css('--muted'); g.textAlign = 'center';
+  const tstep = tmax > 400 ? 100 : tmax > 150 ? 50 : 20;
+  for (let t = 0; t <= tmax; t += tstep) g.fillText(t + ' s', X(t), H - 14);
+  // خط الصاعق
+  g.strokeStyle = css('--ok'); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(L, Y(P.ic_fuze)); g.lineTo(L + pw, Y(P.ic_fuze)); g.stroke(); g.setLineDash([]);
+  // الخطأ
+  g.strokeStyle = css('--tgt'); g.lineWidth = 1.6; g.beginPath(); d.forEach((r, i) => { const x = X(r.t), y = Y(r.miss); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  d.forEach(r => { if (r.hit) { g.fillStyle = css('--ok'); g.fillRect(X(r.t) - 1.5, Y(r.miss) - 1.5, 3, 3); } });
+  // ارتفاع الاعتراض
+  g.fillStyle = css('--accent'); d.forEach(r => { if (r.alt) { g.beginPath(); g.arc(X(r.t), YA(r.alt), 2.2, 0, 7); g.fill(); } });
+  // الوقت الحالي
+  g.strokeStyle = css('--int'); g.lineWidth = 2; g.beginPath(); g.moveTo(X(P.ic_tlaunch), T); g.lineTo(X(P.ic_tlaunch), T + ph); g.stroke();
+  g.font = '11.5px ' + css('--f-ui'); g.textAlign = 'right'; g.fillStyle = css('--tgt'); g.fillText('أقرب مسافة (مقياس لوغاريتمي)', L + pw - 4, T + 12);
+  g.fillStyle = css('--accent'); g.fillText('ارتفاع الاعتراض الناجح', L + pw - 4, T + 28); g.fillStyle = css('--int'); g.fillText('وقت الإطلاق الحالي', L + pw - 4, T + 44);
+}
+function runSweepUI() {
+  readParams(); lastSweep = sweep(P); drawSweep();
+  const hits = lastSweep.out.filter(r => r.hit);
+  let h = '';
+  if (hits.length) {
+    const first = hits[0], last = hits[hits.length - 1], hi = hits.reduce((a, b) => b.alt > a.alt ? b : a);
+    h = `<div class="cards"><div class="card"><h4>نافذة الإطلاق الناجح</h4><div class="big">${fmt(first.t, 1)} – ${fmt(last.t, 1)} s</div><div class="sub">${hits.length} of ${lastSweep.out.length} tested times hit</div></div>
+    <div class="card"><h4>أعلى اعتراض ممكن</h4><div class="big">${km(hi.alt)} km</div><div class="sub">launch at t = ${fmt(hi.t, 1)} s</div></div>
+    <div class="card"><h4>زمن طيران الباليستي</h4><div class="big">${fmt(lastSweep.bm.tImpact, 1)} s</div></div></div>`;
+  } else h = '<p style="color:var(--bad)">لا يوجد وقت إطلاق ينجح فيه الاعتراض بهذه المعاملات. جرّبي تقريب المنصة، زيادة الدفع أو المناورة، أو تكبير نصف قطر الصاعق.</p>';
+  $('#sweepInfo').innerHTML = h;
+}
+
+// ---------- التجارب العشوائية ----------
+const MCF = [
+  { id: 'mc_n', l: 'عدد التجارب', v: 60, min: 5, max: 500, st: 1 },
+  { id: 'mc_w', l: 'تذبذب سرعة الرياح ±%', v: 40, min: 0, max: 100, st: 1 },
+  { id: 'mc_d', l: 'تذبذب اتجاه الرياح ±°', v: 30, min: 0, max: 180, st: 1 },
+  { id: 'mc_t', l: 'تذبذب وقت الإطلاق ±s', v: 5, min: 0, max: 60, st: 0.5 },
+  { id: 'mc_j', l: 'تذبذب التيار النفاث ±%', v: 40, min: 0, max: 100, st: 1 },
+];
+function buildMC() {
+  $('#mcopts').innerHTML = MCF.map(f => `<div class="f"><label for="${f.id}">${f.l}</label><div class="row"><input type="number" id="${f.id}" value="${f.v}" min="${f.min}" max="${f.max}" step="${f.st}" style="width:100%"></div></div>`).join('');
+}
+let mcRes = null, mcRunning = false;
+function runMC() {
+  if (mcRunning) { mcRunning = false; return; }
+  readParams();
+  const o = {}; MCF.forEach(f => { const v = parseFloat($('#' + f.id).value); o[f.id] = Number.isFinite(v) ? v : f.v; });
+  const base = { ...P }; const aim = base.bm_auto ? aimFor(base) : null;
+  const rng = makeRng(base.seed * 977 + 1);
+  mcRes = { runs: [], pts: [], base }; mcRunning = true; $('#runMC').textContent = 'أوقف';
+  let i = 0; const N = Math.round(o.mc_n);
+  const step = () => {
+    const t0 = performance.now();
+    while (i < N && mcRunning && performance.now() - t0 < 40) {
+      const Pp = { ...base, seed: base.seed * 1000 + i + 1,
+        at_wspd: Math.max(0, base.at_wspd * (1 + (rng.u() * 2 - 1) * o.mc_w / 100)),
+        at_wdir: (base.at_wdir + (rng.u() * 2 - 1) * o.mc_d + 360) % 360,
+        at_jet: Math.max(0, base.at_jet * (1 + (rng.u() * 2 - 1) * o.mc_j / 100)),
+        ic_tlaunch: Math.max(0, base.ic_tlaunch + (rng.u() * 2 - 1) * o.mc_t) };
+      const r = runAll(Pp, { store: false, aim: aim ? { pitch: aim.pitch } : null });
+      const run = { hit: r.ic.hit, miss: r.ic.minD, alt: r.ic.hit ? r.ic.event.iz : null, farSub: r.st.n ? r.st.farSub.dSub : null, farDef: r.st.n ? r.st.far.dDef : null, nearDef: r.st.n ? r.st.near.dDef : null, nearSub: r.st.n ? r.st.nearSub.dSub : null, haz: r.st.haz || 0, n: r.st.n, bmImp: r.ic.hit ? null : r.bm.impact };
+      mcRes.runs.push(run);
+      for (const f of r.frags) mcRes.pts.push([f.ix, f.iy, f.ke >= HAZ_J ? 1 : 0, f.src === 'H' ? 2 : 0]);
+      if (run.bmImp) mcRes.pts.push([run.bmImp.x, run.bmImp.y, 3, 0]);
+      i++;
+    }
+    $('#mcbar').style.width = (i / N * 100) + '%'; $('#mcnote').textContent = `${i} / ${N}`;
+    renderMC();
+    if (i < N && mcRunning) setTimeout(step, 0); else { mcRunning = false; $('#runMC').textContent = 'ابدأ التجارب'; }
+  };
+  step();
+}
+const pct = (a, p) => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+function renderMC() {
+  if (!mcRes) return; const rs = mcRes.runs, n = rs.length; if (!n) return;
+  const hits = rs.filter(r => r.hit), fs = rs.filter(r => r.farSub != null).map(r => r.farSub), fd = rs.filter(r => r.farDef != null).map(r => r.farDef), nd = rs.filter(r => r.nearDef != null).map(r => r.nearDef);
+  const alts = hits.map(r => r.alt), misses = rs.filter(r => !r.hit);
+  const leak = misses.filter(r => r.bmImp).map(r => Math.hypot(r.bmImp.x, r.bmImp.y));
+  $('#mcStats').innerHTML = `<div class="cards">
+   <div class="card"><h4>نسبة نجاح الاعتراض</h4><div class="big" style="color:${hits.length / n > 0.8 ? 'var(--ok)' : 'var(--bad)'}">${fmt(hits.length / n * 100, 1)}%</div><div class="sub">${hits.length} / ${n}</div></div>
+   <div class="card"><h4>أبعد شظية عن الإسقاط الأرضي</h4><div class="big">${km(pct(fs, 0.5))} km</div><div class="sub">P90 ${km(pct(fs, 0.9))} · max ${km(Math.max(...fs, 0))} km</div></div>
+   <div class="card"><h4>أبعد شظية عن الهدف المحمي</h4><div class="big">${km(pct(fd, 0.5))} km</div><div class="sub">P90 ${km(pct(fd, 0.9))} · max ${km(Math.max(...fd, 0))} km</div></div>
+   <div class="card" style="border-color:var(--ok)"><h4>أقرب شظية للهدف المحمي</h4><div class="big" style="color:var(--ok)">${nd.length ? km(Math.min(...nd)) + ' km' : '—'}</div><div class="sub">${nd.length ? `worst case of all runs · median ${km(pct(nd, 0.5))} km` : ''}</div></div>
+   <div class="card"><h4>ارتفاع الاعتراض</h4><div class="big">${alts.length ? km(pct(alts, 0.5)) + ' km' : '—'}</div><div class="sub">${alts.length ? `min ${km(Math.min(...alts))} · max ${km(Math.max(...alts))} km` : ''}</div></div>
+   <div class="card"><h4>عند الفشل: سقوط الباليستي</h4><div class="big">${leak.length ? km(pct(leak, 0.5)) + ' km' : '—'}</div><div class="sub">${leak.length ? 'median distance from defended point' : 'no leakers'}</div></div></div>`;
+  drawMCMap(); drawHist(fs);
+}
+function drawMCMap() {
+  const c = $('#mcMap'); const dpr = Math.min(devicePixelRatio, 2); const W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const pts = mcRes.pts; if (!pts.length) return;
+  let x0 = 0, x1 = 0, y0 = 0, y1 = 0; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const pad = 30, span = Math.max(x1 - x0, y1 - y0, 2000) * 1.08, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const s = Math.min(W, H) - pad * 2; const X = x => W / 2 + (x - cx) / span * s, Y = y => H / 2 - (y - cy) / span * s;
+  // شبكة
+  const gstep = [1, 2, 5, 10, 20, 50, 100][[1, 2, 5, 10, 20, 50, 100].findIndex(v => v * 1000 * 6 > span)] || 100;
+  g.strokeStyle = css('--line'); g.fillStyle = css('--muted'); g.font = '10.5px ' + css('--f-num'); g.lineWidth = 1;
+  for (let k = Math.ceil((cx - span / 2) / 1000 / gstep) * gstep; k * 1000 < cx + span / 2; k += gstep) { const x = X(k * 1000); g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.textAlign = 'center'; g.fillText(k + '', x, H - 4); }
+  for (let k = Math.ceil((cy - span / 2) / 1000 / gstep) * gstep; k * 1000 < cy + span / 2; k += gstep) { const y = Y(k * 1000); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.textAlign = 'left'; g.fillText(k + '', 4, y - 3); }
+  for (const p of pts) {
+    g.fillStyle = p[2] === 3 ? css('--bad') : p[3] === 2 ? '#ff2b6a' : p[2] ? css('--frag') : css('--muted');
+    g.globalAlpha = p[2] === 3 ? 1 : p[2] ? 0.55 : 0.3; const r = p[2] === 3 ? 4 : 1.6;
+    g.beginPath(); g.arc(X(p[0]), Y(p[1]), r, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  g.strokeStyle = css('--accent'); g.lineWidth = 2; g.beginPath(); g.arc(X(0), Y(0), 6, 0, 7); g.stroke();
+  g.font = '11px ' + css('--f-ui'); g.fillStyle = css('--accent'); g.textAlign = 'left'; g.fillText('الهدف المحمي', X(0) + 9, Y(0) + 4);
+  g.textAlign = 'right'; g.fillStyle = css('--frag'); g.fillText('● شظية خطرة (≥15 J)', W - 8, 16); g.fillStyle = css('--muted'); g.fillText('● شظية غير خطرة', W - 8, 31); g.fillStyle = css('--bad'); g.fillText('● ارتطام باليستي (فشل)', W - 8, 46);
+  g.fillStyle = css('--muted'); g.fillText(`الشبكة ${gstep} km`, W - 8, 61);
+}
+function drawHist(fs) {
+  const c = $('#mcHist'); const dpr = Math.min(devicePixelRatio, 2); const W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H); if (!fs.length) return;
+  const mx = Math.max(...fs) / 1000 * 1.05, nb = 20, bw = mx / nb, bins = new Array(nb).fill(0);
+  fs.forEach(v => bins[Math.min(nb - 1, Math.floor(v / 1000 / bw))]++);
+  const L = 40, Rr = 12, T = 14, B = 34, pw = W - L - Rr, ph = H - T - B, bmax = Math.max(...bins);
+  g.strokeStyle = css('--line'); g.fillStyle = css('--muted'); g.font = '11px ' + css('--f-num');
+  for (let k = 0; k <= 4; k++) { const y = T + ph - k / 4 * ph; g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.textAlign = 'right'; g.fillText(Math.round(bmax * k / 4), L - 6, y + 4); }
+  bins.forEach((b, i) => { const x = L + i / nb * pw, h = b / bmax * ph; g.fillStyle = css('--frag'); g.fillRect(x + 1, T + ph - h, pw / nb - 2, h); });
+  g.fillStyle = css('--muted'); g.textAlign = 'center';
+  for (let k = 0; k <= 4; k++) g.fillText(fmt(mx * k / 4, 1) + ' km', L + k / 4 * pw, H - 12);
+}
+
+// ---------- المعادلات ----------
+function renderEq() {
+  $('#pane-eq').innerHTML = `
+<h3>ما الذي يحسبه النموذج</h3>
+<p>كل جسم (الباليستي، الاعتراضي، وكل شظية) يُكامَل عدديًا بخطوات زمنية صغيرة تحت أثر الجاذبية والدفع وسحب الهواء والرياح. الإحداثيات بالمتر: المحور الأول شرق، الثاني شمال، الثالث ارتفاع، والأصل هو الهدف المحمي.</p>
+<span class="eq">m·dv/dt = F_thrust + F_drag + m·g(h) + m·a_guidance</span>
+<h3>الجاذبية</h3><span class="eq">g(h) = 9.80665 · (R_E / (R_E + h))²,  R_E = 6371 km</span>
+<h3>الغلاف الجوي القياسي (ISA)</h3>
+<span class="eq">h ≤ 11 km:  T = T₀ − 0.0065·h,   p = p₀·(T/T₀)^5.256
+h > 11 km:  T = T₀ − 71.5,     p = p₁₁·exp(−g(h−11000)/(R·T))
+ρ = p/(R·T),  a = √(1.4·R·T),  R = 287.05 J/(kg·K)</span>
+<h3>سحب الهواء مع الرياح</h3>
+<span class="eq">v_rel = v − w(h) − w_gust
+F_drag = −½·ρ·|v_rel|·v_rel·C_d(M)·A
+M = |v_rel| / a</span>
+<p>يرتفع معامل السحب قرب سرعة الصوت (M ≈ 1) ثم ينخفض تدريجيًا، بمنحنى مختلف للأجسام الانسيابية (الصواريخ) والأجسام غير المنتظمة (الشظايا).</p>
+<h3>الرياح</h3>
+<span class="eq">|w(h)| = v₁₀·min((h/10)^α, 4)   (فوق 11 km تتناقص أسيًا)
+          + v_jet·exp(−((h−11000)/3500)²)
+w_gust: عملية Ornstein–Uhlenbeck بزمن ترابط 3–4 s وانحراف = شدة الهبّات × |w(h)|</span>
+<h3>الصاروخ الباليستي</h3>
+<p>صعود عمودي في أول 6% من زمن الاحتراق، ثم يميل تدريجيًا حتى زاوية الميل عند 60% من زمن الاحتراق، ثم طيران حر. عند تفعيل الحساب التلقائي تُوجد زاوية الميل بالتنصيف (bisection) بحيث يساوي المدى الأمامي مسافة الهدف المحمي. الرياح تسبب انحرافًا جانبيًا لا يُصحَّح، كما في الصاروخ غير الموجَّه بعد انتهاء الاحتراق.</p>
+<span class="eq">m(t) = m₀ − (m_prop / t_burn)·t</span>
+<h3>توجيه الاعتراضي: التوجيه التناسبي الحقيقي (True PN)</h3>
+<span class="eq">r = p_T − p_I,  v_r = v_T − v_I
+Ω = (r × v_r) / |r|²        (معدل دوران خط الرؤية)
+V_c = −(r · v_r) / |r|      (سرعة التقارب)
+a_cmd = N · V_c · (Ω × r̂) + g   (مع تعويض الجاذبية)</span>
+<p>يُحدّ التسارع المتاح بأقصى g، ويتناسب بعد انتهاء الاحتراق مع الضغط الديناميكي q = ½ρv² (تفقد الزعانف فعاليتها في الهواء الرقيق) ما لم تُفعَّل محركات تحويل المسار. يُضاف خطأ الحسّاس كضوضاء عشوائية على Ω. يُكشف أقرب اقتراب داخل كل خطوة زمنية بالاستيفاء الخطي، ويُعد الاعتراض ناجحًا إذا كانت أقرب مسافة ≤ نصف قطر الصاعق.</p>
+<h3>التشظي</h3>
+<span class="eq">توزيع موت (Mott):  N(&gt;m) ∝ exp(−√(m/μ))
+E = η·½·μ_r·|v_r|² + 0.4·m_HE·4.184 MJ/kg
+u = √(2E / Σm_frag)    (سرعة القذف المميزة، حدّها 3.5 km/s)
+A_frag = k·(m/ρ_mat)^(2/3),  k ∈ [1.2, 2.5],  C_d ∈ [0.9, 1.3]</span>
+<p>كل شظية تبدأ بسرعة جسمها الأصلي ممزوجة بنسبة 50% مع سرعة مركز الكتلة، مضافًا إليها سرعة قذف في اتجاه عشوائي. ثم تُكامَل حتى الأرض بخطوة زمنية متكيفة مع ثابت زمن السحب. الشظايا الصغيرة تفقد سرعتها بسرعة وتنجرف مع الرياح مسافات طويلة. الثقيلة تحتفظ بزخمها وتصل أبعد في اتجاه الطيران.</p>
+<h3>معيار الشظية الخطرة</h3>
+<p>شظية طاقتها الحركية عند الارتطام ≥ 15 J (نحو 11 ft·lb)، وهي عتبة تُستخدم كثيرًا في تحليلات سلامة ميادين الإطلاق.</p>
+<h3>طائرات الشبكات: متى تنمسك الشظية؟</h3>
+<p>الطائرات تقلع لحظة كشف إطلاق الصاروخ الباليستي، وتصعد لارتفاع التحليق. بعد الانفجار وزمن التتبع، كل شظية خطرة بتطيح داخل المنطقة المحمية تنعطى لأقرب طائرة تقدر توصل لنقطة مرورها قبلها بثانيتين على الأقل. الشظية تنمسك فقط إذا تحققت كل هذي الشروط:</p>
+<span class="eq">1) الفتحة:     L = 1.3·(m/ρ)^(1/3)  ≥  حجم الفتحة
+2) التمزق:     ½·m·u²  ≤  E_net = η·T·m_net,  T ≈ 45 kJ/kg (ألياف UHMWPE),  η = 0.15
+               m_net = كثافة الشبكة × S²
+3) الارتداد:   Δv = m·u / (M + m_net + الحمولة + m)  ≤  الحد المسموح
+4) الحمولة:    m_net + الحمولة + m  ≤  أقصى حمولة
+5) الوصول:     سرعة الطائرة بالنسبة للأرض = W∥ + √(V² − W⊥²)   (مع الرياح على ارتفاعها)
+               إذا كانت الرياح ≥ 0.9·V ما تقدر الطائرة تثبت في مكانها
+6) التموضع:    σ = الخطأ الأساسي + 0.5·شدة الهبّات،  وتنمسك إذا |e_x|,|e_y| ≤ S/2
+7) البطارية:   وقت مرور الشظية ≤ وقت الإقلاع + زمن الطيران</span>
+<p>سرعة الطائرة تقل مع كبر الشبكة بسبب السحب: V = V₄·(4/S)^0.25.</p>
+<h3>دائرة الخطر وتوقيت الاعتراض</h3>
+<p>بعد الاعتراض تتبعثر الشظايا في كل الاتجاهات حول النقطة اللي تحت مكان الاعتراض على الأرض. نقيس نصف قطر الدائرة اللي يطيح فيها 90% من الشظايا الخطرة (R₉₀). وفي المحاكاة طلع تقريبًا:</p>
+<span class="eq">R₉₀ ≈ 0.7 × h_intercept          (h: ارتفاع الاعتراض)</span>
+<p>التوقيت الذكي يجرب كل لحظات الإطلاق الممكنة داخل نافذة النجاح، كل لحظة مرتين بتوزيع شظايا مختلف، ويعد الشظايا الخطرة اللي تطيح داخل المناطق المأهولة (الهدف والقرى). ثم يختار <b>أبكر</b> لحظة عددها أقل شي. القاعدة: نبدأ من أبكر وقت، ونأخر بس لو التأخير يبعد الحطام عن الناس.</p>
+<h3>حرف مسار الصاروخ بضربة جانبية</h3>
+<p>بدل ما يوقف الصاروخ، الحارف يضربه ضربة مائلة تعطيه سرعة جانبية Δv، فيتغير مكان سقوطه. مثل مهمة DART اللي حرفت فيها ناسا كويكبًا.</p>
+<span class="eq">أقصى دفعة (حفظ الزخم):    Δv_max = η · v_rel · m_I / (m_I + m_T)   (η: كفاءة الضربة المائلة)
+                          لما m_I ≫ m_T  →  Δv_max → η · v_rel   (سقف ما يتعداه أي حارف)
+الطاقة المطلوبة:         ΔE = ½ · m_T · Δv²        (مقابل ½·μ·v_rel² للإيقاف الكامل)
+مدة التلامس:              τ = L / v_rel
+التسارع الجانبي:          a = Δv / τ   →  يتكسر الصاروخ إذا a > الحد المسموح
+الاتجاه التلقائي:         نحسب تأثير دفعتين تجريبيتين (يمين، أمام) على نقطة السقوط،
+                          ثم نحل نظام معادلتين خطيتين لنقطة المنطقة الخالية
+الاحتمال:                 150 تجربة بخطأ عشوائي في قوة الدفعة واتجاهها</span>
+<p>إذا تكسّر الصاروخ، تاخذ كل شظاياه نفس الدفعة الجانبية، فتنزاح سحابة الشظايا كلها. وإذا بقي سليمًا، الرأس الحربي ينفجر وين ما يطيح، فالحرف ينقل الخطر ولا يلغيه.</p>
+<h3>حدود النموذج (اذكريها في المشروع)</h3>
+<ul>
+<li>أرض مستوية بلا انحناء أو دوران (لا قوة كوريوليس). الخطأ يكبر في المديات فوق ~300 كم.</li>
+<li>القيم الافتراضية عامة لأغراض تعليمية، ولا تمثل أي صاروخ حقيقي محدد.</li>
+<li>الصواريخ نقاط كتلية: لا ديناميكا دورانية ولا زاوية هجوم. أُخذت القدرة على المناورة كحدّ تسارع.</li>
+<li>التشظي نموذج إحصائي مبسط وليس محاكاة اصطدام بالعناصر المنتهية.</li>
+<li>الشظايا لا تحترق ولا تتفتت أكثر أثناء السقوط، ولا يُحسب الاحتكاك الحراري.</li>
+<li>الرادار وزمن الكشف غير ممثلين: أنتِ من يقرر وقت الإطلاق.</li>
+</ul>`;
+}
+
+// ---------- الربط ----------
+function applyPreset(id) {
+  const pr = PRESETS.find(p => p[0] === id); P = { ...DEF, ...pr[2] }; writeParams();
+  if (pr[3]) { const s = sweep(P); const b = pickBest(s, pr[3]); P.ic_tlaunch = Math.round(b.t * 10) / 10; writeParams(); }
+  simT = 0; recompute(false); setPlaying(true);
+}
+function init() {
+  buildParams(); buildMC(); renderEq(); initScene();
+  $('#speeds').innerHTML = SPEEDS.map(s => `<button data-s="${s}" class="${s === speed ? 'on' : ''}">×${s}</button>`).join('');
+  $('#speeds').onclick = e => { const b = e.target.closest('button'); if (!b) return; speed = +b.dataset.s; document.querySelectorAll('#speeds button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#play').onclick = () => { if (simT >= tEnd) simT = 0; setPlaying(!playing); };
+  $('#restart').onclick = () => { simT = 0; setPlaying(true); };
+  $('#scrub').oninput = e => { simT = +e.target.value; };
+  $('#showTrails').onchange = () => { };
+  $('#fireNow').onclick = () => { P.ic_tlaunch = Math.round(simT * 10) / 10; writeParams(); recompute(true); setPlaying(true); };
+  $('#views').onclick = e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); };
+  $('#tabbar').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#tabbar button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tabpane').forEach(p => p.hidden = p.id !== 'pane-' + b.dataset.t);
+    if (b.dataset.t === 'sweep') drawSweep(); if (b.dataset.t === 'mc' && mcRes) renderMC(); if (b.dataset.t === 'nets') drawNets(); if (b.dataset.t === 'timing') drawTiming();
+  };
+  $('#runSweep').onclick = runSweepUI; $('#runMC').onclick = runMC;
+  initSimple(); applySimple();
+  requestAnimationFrame(loop);
+}
+
+// ===== الوضع المبسّط: اختيارات جاهزة =====
+const SIMPLE = [
+  { id: 'range', t: 'من وين ينطلق الصاروخ الباليستي؟', d: 'mid', o: [
+    ['short', 'قريب (80 كم)', { bm_range: 80, bm_m0: 2500, bm_mp: 1500, bm_thrust: 70, bm_burn: 25, bm_diam: 0.6 }],
+    ['mid', 'متوسط (200 كم)', {}],
+    ['long', 'بعيد (450 كم)', { bm_range: 450, bm_m0: 16000, bm_mp: 11500, bm_thrust: 330, bm_burn: 75, bm_diam: 1.1, ic_divert: true }]] },
+  { id: 'tgt', t: 'كيف يتحرك الصاروخ الباليستي؟', d: 'plain', o: [
+    ['plain', 'يسقط بشكل طبيعي', {}],
+    ['man', 'يناور ويغيّر اتجاهه', { bm_man: 6 }]] },
+  { id: 'wind', t: 'قوة الرياح', d: 'mod', o: [
+    ['calm', 'هادئة', { at_wspd: 0, at_jet: 0, at_gust: 0 }],
+    ['mod', 'معتدلة', {}],
+    ['strong', 'قوية', { at_wspd: 15, at_jet: 50, at_gust: 25 }],
+    ['storm', 'عاصفة', { at_wspd: 28, at_jet: 90, at_gust: 45 }]] },
+  { id: 'wdir', t: 'الرياح تهب من', d: 'w', o: [
+    ['w', 'الغرب (من جهة الصاروخ)', { at_wdir: 270 }],
+    ['e', 'الشرق', { at_wdir: 90 }],
+    ['n', 'الشمال', { at_wdir: 0 }],
+    ['s', 'الجنوب', { at_wdir: 180 }]] },
+  { id: 'site', t: 'وين منصة الاعتراض؟', d: 'near', o: [
+    ['near', 'بجانب الهدف المحمي', { ic_east: 0, ic_north: 5 }],
+    ['front', 'قدّام الهدف باتجاه الصاروخ', { ic_east: -30, ic_north: 0 }],
+    ['far', 'بعيدة عن الهدف (40 كم)', { ic_east: 0, ic_north: 40 }]] },
+  { id: 'pop', t: 'وش فيه في طريق الصاروخ؟', d: 'two', o: [
+    ['none', 'صحراء فاضية', { pop_mode: 'none' }], ['village', 'قرية على الطريق (25 كم)', { pop_mode: 'village' }],
+    ['side', 'بلدة على جنب الطريق', { pop_mode: 'side' }], ['two', 'قريتين قريبة وبعيدة', { pop_mode: 'two' }]] },
+  { id: 'time', t: 'متى تطلقين الصاروخ الاعتراضي؟', d: 'smart', o: [
+    ['smart', 'ذكي: أبكر وقت يبعد الحطام عن الناس'], ['vearly', 'مبكر جدًا'], ['early', 'مبكر'], ['mid', 'في الوقت المناسب'], ['late', 'متأخر'], ['vlate', 'متأخر جدًا']] },
+  { id: 'sensor', t: 'دقة رادار الاعتراضي', d: 'mid', o: [
+    ['hi', 'عالية', { ic_noise: 0.1 }], ['mid', 'متوسطة', { ic_noise: 0.5 }], ['lo', 'ضعيفة', { ic_noise: 6 }]] },
+  { id: 'kill', t: 'كيف يدمّر الاعتراضي الصاروخ؟', d: 'he', o: [
+    ['he', 'يقترب وينفجر برأس متفجر', {}],
+    ['ktk', 'يصطدم فيه مباشرة', { ic_he: 0, ic_fuze: 1.5, ic_maxg: 40, fr_eff: 15 }]] },
+  { id: 'rv', t: 'وش يصير للصاروخ بعد الضربة؟', d: 'shred', o: [
+    ['shred', 'يتفتت كله لشظايا', {}],
+    ['rv', 'الرأس الحربي يبقى قطعة ثقيلة', { fr_rv: true }]] },
+  { id: 'handle', t: 'وش نسوي بالصاروخ الباليستي؟', d: 'destroy', o: [
+    ['deflect', 'نحرف مساره (تجربة سابقة: الشظايا تتبعثر)', { df_on: true, ic_he: 0, ic_fuze: 2, ic_noise: 0.1, ic_maxg: 40 }],
+    ['destroy', 'ندمّره', { df_on: false }]] },
+  { id: 'push', t: 'اتجاه الدفعة', d: 'auto', o: [
+    ['auto', 'تلقائي نحو المنطقة الخالية', { df_dir: 'auto' }], ['right', 'يمين', { df_dir: 'right' }], ['left', 'يسار', { df_dir: 'left' }]] },
+  { id: 'safe', t: 'وين المنطقة الخالية؟', d: 'n10', o: [
+    ['n5', 'شمال الهدف 5 كم', { df_safeBear: 0, df_safeDist: 5 }], ['n10', 'شمال الهدف 10 كم', { df_safeBear: 0, df_safeDist: 10 }], ['s10', 'جنوب الهدف 10 كم', { df_safeBear: 180, df_safeDist: 10 }], ['w15', 'غرب الهدف 15 كم', { df_safeBear: 270, df_safeDist: 15 }]] },
+  { id: 'deflector', t: 'وزن الصاروخ الحارف', d: 'light', o: [
+    ['light', 'خفيف (400 كجم لحظة الضربة)', {}], ['heavy', 'ثقيل (700 كجم)', { ic_m0: 1500, ic_mp: 800, ic_thrust: 150 }], ['xheavy', 'ثقيل جدًا (1.5 طن)', { ic_m0: 3200, ic_mp: 1700, ic_thrust: 320, ic_diam: 0.6 }], ['max', 'أقصى منطقي (2 طن)', { ic_m0: 4300, ic_mp: 2300, ic_thrust: 430, ic_diam: 0.7 }]] },
+  { id: 'catch', t: 'طائرات الشبكات', d: 'none', o: [
+    ['none', 'بدون شبكات', { cd_on: false }],
+    ['net', 'مع شبكات', { cd_on: true }]] },
+  { id: 'plan', t: 'وين تكون الطائرات؟', d: 'bases', o: [
+    ['bases', 'قواعد منتشرة مسبقًا باتجاه التهديد', { cd_plan: 'bases' }],
+    ['axis', 'تقلع من عند الهدف', { cd_plan: 'axis' }],
+    ['ring', 'تحوم حول الهدف', { cd_plan: 'ring' }]] },
+  { id: 'catchN', t: 'عدد الطائرات', d: '30', o: [
+    ['10', '10', { cd_n: 10 }], ['30', '30', { cd_n: 30 }], ['60', '60', { cd_n: 60 }], ['100', '100', { cd_n: 100 }]] },
+  { id: 'netSize', t: 'حجم الشبكة', d: 'm', o: [
+    ['s', 'صغيرة 2×2 م', { cd_net: 2 }], ['m', 'متوسطة 4×4 م', { cd_net: 4 }], ['l', 'كبيرة 6×6 م', { cd_net: 6 }]] },
+  { id: 'netStr', t: 'سماكة الشبكة', d: 'mid', o: [
+    ['lo', 'خفيفة', { cd_areal: 0.05 }], ['mid', 'متوسطة', { cd_areal: 0.15 }], ['hi', 'ثقيلة', { cd_areal: 0.4 }]] },
+  { id: 'mesh', t: 'حجم فتحات الشبكة', d: '5', o: [
+    ['2', 'ضيقة 2 سم', { cd_mesh: 2 }], ['5', 'متوسطة 5 سم', { cd_mesh: 5 }], ['10', 'واسعة 10 سم', { cd_mesh: 10 }]] },
+  { id: 'drone', t: 'نوع الطائرة', d: 'mid', o: [
+    ['small', 'صغيرة (25 كجم، تشيل 12)', { cd_mass: 25, cd_payload: 12, cd_speed: 22 }],
+    ['mid', 'متوسطة (60 كجم، تشيل 30)', { cd_mass: 60, cd_payload: 30, cd_speed: 20 }],
+    ['big', 'ثقيلة (150 كجم، تشيل 80)', { cd_mass: 150, cd_payload: 80, cd_speed: 17, cd_climb: 4 }]] },
+];
+const TIME_TXT = { smart: 'ذكي', vearly: 'مبكر جدًا', early: 'مبكر', mid: 'في الوقت المناسب', late: 'متأخر', vlate: 'متأخر جدًا' };
+let SEL = {}; SIMPLE.forEach(g => SEL[g.id] = g.d);
+const sweepCache = new Map();
+function cachedSweep(Pb) {
+  const k = JSON.stringify({ ...Pb, ic_tlaunch: 0, ic_noise: 0, seed: 0 });
+  if (!sweepCache.has(k)) { const s = sweep(Pb, 1); sweepCache.set(k, s); if (sweepCache.size > 40) sweepCache.delete(sweepCache.keys().next().value); }
+  return sweepCache.get(k);
+}
+const smartCache = new Map();
+function smartTiming(Pb) {
+  const key = JSON.stringify({ ...Pb, ic_tlaunch: 0 });
+  if (smartCache.has(key)) return smartCache.get(key);
+  const s = cachedSweep({ ...Pb, ic_noise: 0.3 });
+  const hits = s.out.filter(r => r.hit);
+  if (!hits.length) { const res = { t: s.bm.tImpact * 0.55, window: null, rows: [] }; smartCache.set(key, res); return res; }
+  const a = hits[0].t, b = hits[hits.length - 1].t, step = Math.max(5, (b - a) / 12);
+  const nt = Math.min(Pb.fr_nt, 50), ni = Math.min(Pb.fr_ni, 30), scale = (Pb.fr_nt + Pb.fr_ni) / (nt + ni);
+  const aim = Pb.bm_auto ? aimFor(Pb) : null, rows = [];
+  for (let t = a; t <= b + 0.01; t += step) {
+    let on = 0, alt = 0, R = 0, ntg = 0, n = 0;
+    for (const si of [0, 1]) {
+      const r = runAll({ ...Pb, ic_tlaunch: t, seed: Pb.seed + si, fr_nt: nt, fr_ni: ni }, { store: false, aim });
+      if (!r.ds.hit) continue; n++; on += r.ds.onPeople; alt += r.ds.alt; R += r.ds.R90; ntg += Math.min(r.ds.nearTgt, 1e6);
+    }
+    if (n) rows.push({ t, on: on / n * scale, alt: alt / n, R90: R / n, nearTgt: ntg / n });
+  }
+  let best = rows[0];
+  for (const r of rows) if (r.on < best.on - 0.25) best = r;
+  const res = { t: best ? best.t : a, window: [a, b], rows, best, first: rows[0] };
+  smartCache.set(key, res); if (smartCache.size > 20) smartCache.delete(smartCache.keys().next().value);
+  return res;
+}
+function timingFor(Pb, choice) {
+  if (choice === 'smart') { const sm = smartTiming(Pb); return { t: sm.t, window: sm.window, smart: sm }; }
+  const s = cachedSweep({ ...Pb, ic_noise: 0.3 });
+  const hits = s.out.filter(r => r.hit); const T = s.bm.tImpact;
+  if (!hits.length) return { t: { vearly: 0.15, early: 0.35, mid: 0.55, late: 0.75, vlate: 0.92 }[choice] * T, window: null, s };
+  const a = hits[0].t, b = hits[hits.length - 1].t, w = b - a;
+  const t = { vearly: Math.max(0, a - Math.max(12, w * 0.25)), early: a + w * 0.12, mid: a + w * 0.5, late: b - w * 0.12, vlate: Math.min(T - 2, b + Math.max(4, w * 0.1)) }[choice];
+  return { t, window: [a, b], s };
+}
+function composeSimple(sel) {
+  const p = { ...DEF };
+  for (const g of SIMPLE) { if (g.id === 'time') continue; const o = g.o.find(x => x[0] === sel[g.id]); Object.assign(p, o[2]); }
+  const tm = timingFor(p, sel.time); p.ic_tlaunch = Math.round(tm.t * 10) / 10;
+  p._window = tm.window; p._sel = { ...sel }; p._smart = tm.smart || null;
+  return p;
+}
+function buildSimple() {
+  let h = '<div class="simple"><div class="simple-intro">اختاري من كل سطر، وبعدها اضغطي <b>«طبّق وشغّل»</b>.</div>';
+  for (const g of SIMPLE) {
+    h += `<div class="sg"><div class="sg-t">${g.t}</div><div class="chips" role="radiogroup" aria-label="${g.t}">`;
+    h += g.o.map(o => `<button type="button" role="radio" class="chip" data-g="${g.id}" data-o="${o[0]}">${o[1]}</button>`).join('');
+    h += '</div></div>';
+  }
+  h += '</div>';
+  return h;
+}
+function paintChips() {
+  document.querySelectorAll('.chip').forEach(c => { const on = SEL[c.dataset.g] === c.dataset.o; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); });
+}
+function applySimple(play = true) {
+  $('#busy').hidden = false;
+  setTimeout(() => {
+    P = composeSimple(SEL); writeParams();
+    recompute(false); if (play) setPlaying(true);
+  }, 20);
+}
+
+// ملخص بلغة بسيطة
+function plainSummary() {
+  const { bm, ic, st } = R; const e = ic.event; const k = v => fmt(v / 1000, 1);
+  let cls = ic.hit ? 'ok' : 'bad', h = '';
+  if (ic.hit) {
+    if (R.df) h += `<p class="lead"><b>وصل الصاروخ الحارف.</b> ضرب الباليستي ضربة جانبية على ارتفاع <b>${k(e.iz)} كم</b>.</p>`;
+    else h += `<p class="lead"><b>نجح الاعتراض.</b> الصاروخ الاعتراضي ضرب الباليستي على ارتفاع <b>${k(e.iz)} كم</b>، فوق نقطة تبعد <b>${k(Math.hypot(e.ix, e.iy))} كم</b> عن الهدف المحمي.</p>`;
+  } else {
+    const why = {
+      late: 'أطلقتيه بعد ما سقط الصاروخ الباليستي.',
+      timeout: 'انطلق بدري زيادة، فما لحق يوصل للصاروخ الباليستي قبل ما يخلص وقت طيرانه، فدمّر نفسه.',
+      miss: 'مر جنب الصاروخ الباليستي بدون ما يصيبه' + (Number.isFinite(ic.minD) ? ` (أقرب مسافة بينهم ${fmt(ic.minD, 0)} متر)` : '') + '، فدمّر نفسه.',
+      ground: 'سقط على الأرض قبل ما يوصل.',
+      'tgt-ground': 'انطلق متأخر، فسقط الصاروخ الباليستي قبل ما يوصل له.'
+    }[ic.reason] || '';
+    h += `<p class="lead"><b>فشل الاعتراض.</b> ${why} الصاروخ الباليستي سقط على بعد <b>${k(Math.hypot(bm.impact.x, bm.impact.y))} كم</b> من الهدف المحمي.</p>`;
+  }
+  if (st.n) {
+    const src = ic.hit ? 'الصاروخين' : 'الصاروخ الاعتراضي بعد ما دمّر نفسه';
+    h += `<div class="answer"><div class="ans near"><span>أقرب شظية سقطت على بعد</span><b>${k(st.near.dDef)} كم</b><span>من الهدف المحمي</span><small class="ltr">(${k(st.near.ix)}, ${k(st.near.iy)}) km · ${fmt(st.near.m, st.near.m < 1 ? 2 : 0)} kg</small></div>
+      <div class="ans far"><span>أبعد شظية سقطت على بعد</span><b>${k(st.far.dDef)} كم</b><span>من الهدف المحمي</span><small class="ltr">(${k(st.far.ix)}, ${k(st.far.iy)}) km · ${fmt(st.far.m, st.far.m < 1 ? 2 : 0)} kg</small></div></div>`;
+    h += `<p class="note2">تطايرت <b>${st.n}</b> شظية من ${src}، وانتشرت على مساحة تقارب <b>${fmt(st.hull, 0)} كم²</b>. منها <b>${st.haz}</b> شظية سقطت بقوة تكفي تسبب إصابة. آخر شظية وصلت الأرض بعد <b>${fmt((st.last - e.t) / 60, 1)} دقيقة</b> من الانفجار.</p>`;
+  } else if (ic.launched) h += `<p class="note2">ما تطايرت شظايا لأن الاعتراضي ما انفجر في الجو.</p>`;
+  if (R.df) {
+    const d = R.df, dir = { auto: 'تلقائي نحو المنطقة الخالية', right: 'لليمين', left: 'لليسار' }[P.df_dir];
+    const dOld = Math.hypot(d.b0.ix, d.b0.iy), dNew = Math.hypot(d.body.ix, d.body.iy);
+    h += `<div class="mgbox dfbox"><b>حرف المسار (${dir}):</b> `;
+    h += `كان الصاروخ بيطيح على بعد <b>${k(dOld)} كم</b> من الهدف، وبعد الحرف ${d.broken ? 'صارت قطعه الثقيلة تطيح' : 'صار يطيح'} على بعد <b>${k(dNew)} كم</b> (انزاح ${k(d.shift)} كم).`;
+    h += `<span class="why">الدفعة: ${P.df_dir === 'auto' ? `المطلوب للوصول لمركز المنطقة الخالية <b>${fmt(d.want, 0)} م/ث</b>، و` : ''}أقصى دفعة يقدر عليها الحارف (${fmt(d.mI, 0)} كجم بسرعة تقارب ${fmt(d.ev.vc, 0)} م/ث) هي <b>${fmt(d.dvMax, 0)} م/ث</b>${d.capped ? '، فما قدر يعطي كل المطلوب' : ''}. الدفعة الفعلية مع الخطأ: ${fmt(d.dvReal, 0)} م/ث.</span>`;
+    h += `<span class="why">الضربة استمرت ${fmt(d.tc * 1000, 1)} جزء من ألف من الثانية، فكان التسارع الجانبي <b>${fmt(d.gLat, 0)} g</b>. ${d.broken ? `هذا أكبر من ${fmt(P.df_glim, 0)} g، فـ<b>تكسّر الصاروخ</b> وكملت شظاياه بالاتجاه الجديد. القطع الثقيلة تتبع المسار الجديد، والخفيفة تبطّئ بسرعة وتحملها الرياح.` : `هذا أقل من ${fmt(P.df_glim, 0)} g، فبقي الصاروخ <b>سليم</b>. انتبهي: الرأس الحربي بينفجر وين ما يطيح.`}</span>`;
+    const hzAll = R.frags.filter(f => f.haz), hzIn = hzAll.filter(f => Math.hypot(f.ix - d.safe.x, f.iy - d.safe.y) <= d.safe.r).length;
+    h += `<span class="why">لو بقي الصاروخ <b>سليم</b>، احتمال سقوطه داخل المنطقة الخالية <b>${fmt(d.pSafe * 100, 0)}%</b>.</span>`;
+    if (d.broken) h += `<span class="why" style="color:var(--bad)"><b>بس الصاروخ تكسّر، والشظايا ما مشت على المسار الجديد:</b> من ${hzAll.length} شظية خطرة، طاح <b>${hzIn}</b> بس داخل المنطقة الخالية (${fmt(hzAll.length ? hzIn / hzAll.length * 100 : 0, 0)}%). الشظايا أخف من الصاروخ الكامل، والهواء يبطّئها، فتتبعثر حول نقطة الاعتراض. عشان كذا الحرف ما ينفع كحل.</span>`;
+    h += `</div>`;
+  }
+  if (R.cd) {
+    const c = R.cd, fl = c.fail;
+    const plan = { bases: 'من قواعد منتشرة باتجاه التهديد', axis: 'تقلع من عند الهدف', ring: 'تحوم حول الهدف' }[P.cd_plan];
+    h += `<div class="mgbox cdbox"><b>طائرات الشبكات</b> (${P.cd_n} طائرة ${plan}، شبكة ${fmt(P.cd_net, 0)}×${fmt(P.cd_net, 0)} م وزنها ${fmt(c.netM, 1)} كجم وتتحمل ${fmt(c.netE / 1000, 1)} كيلوجول):<br>`;
+    if (fl.wind) h += `<b style="color:var(--bad)">ما قدرت الطائرات تطير.</b> الرياح على ارتفاع ${fmt(P.cd_alt, 0)} م سرعتها ${fmt(c.wind, 1)} م/ث، وسرعة الطائرة ${fmt(c.V, 1)} م/ث بس.`;
+    else h += `من <b>${c.hazInZone}</b> شظية خطرة كانت بتطيح داخل دائرة ${fmt(P.cd_zone, 0)} كم حول الهدف، مسكت الطائرات <b>${c.hazCaught}</b> (${fmt(c.hazInZone ? c.hazCaught / c.hazInZone * 100 : 0, 0)}%). اشتغلت ${c.used} من ${P.cd_n} طائرة.`;
+    const why = [];
+    if (fl.reach) why.push(`<b>${fl.reach}</b> نزلت قبل ما توصل لها طائرة`);
+    if (fl.tear) why.push(`<b>${fl.tear}</b> طاقتها أكبر من تحمّل الشبكة (بتقطعها)`);
+    if (fl.mesh) why.push(`<b>${fl.mesh}</b> أصغر من فتحات الشبكة (مرت منها)`);
+    if (fl.aim) why.push(`<b>${fl.aim}</b> وصلت لها الطائرة بس مرت جنب الشبكة (خطأ التوقع ±${fmt(c.sigma, 1)} م)`);
+    if (fl.recoil) why.push(`<b>${fl.recoil}</b> زخمها كبير، بتسحب الطائرة وتطيحها`);
+    if (fl.payload) why.push(`<b>${fl.payload}</b> أثقل من الحمولة المتبقية`);
+    if (fl.battery) why.push(`<b>${fl.battery}</b> نزلت بعد ما خلصت البطارية`);
+    if (fl.low) why.push(`<b>${fl.low}</b> انفجرت تحت ارتفاع الطائرات`);
+    if (why.length) h += `<span class="why">اللي فلتت: ${why.join('، ')}.</span>`;
+    if (st.nearHazAll) h += `<span class="why">أقرب شظية <b>خطرة</b> للهدف: بدون الشبكات ${k(st.nearHazAll.dDef)} كم، ومع الشبكات ${st.nearHaz ? k(st.nearHaz.dDef) + ' كم' : 'ما بقت ولا وحدة'}.</span>`;
+    h += `</div>`;
+  }
+  if (R.mg) {
+    const d = R.mg;
+    h += `<div class="mgbox"><b>الطائرة المغناطيسية:</b> ${P.mg_ideal ? 'في الوضع الافتراضي' : 'بقوانين الفيزياء'} التقطت <b>${d.capN}</b> شظية من <b>${d.n}</b> (${fmt(d.capM, 0)} من ${fmt(d.totM, 0)} كجم). `;
+    h += `صارت كتلتها ${fmt(d.m, 0)} كجم، وفتحت مظلة قطرها <b>${fmt(d.chuteD, 1)} م</b> على ارتفاع ${k(d.zDeploy)} كم، ونزلت بسرعة <b>${fmt(d.ivz, 1)} م/ث</b> على بعد <b>${k(Math.hypot(d.ix, d.iy))} كم</b> من الهدف المحمي.`;
+    if (!P.mg_ideal) h += `<span class="why">ليش؟ الشظايا تطير بالنسبة للطائرة بسرعة وسطية ${fmt(d.uMed, 0)} م/ث. عشان المغناطيس يوقف أبطأ شظية حديدية لازم مجاله يكون على الأقل <b>${fmt(d.breqMin, 0)} تسلا</b> حتى لو لمستها، والشظية الوسطية تحتاج ${fmt(d.breqMed, 0)} تسلا. أقوى مغناطيس مستمر صنعه البشر حوالي 45 تسلا. وعلى بعد ${fmt(P.mg_dist, 0)} م من الانفجار يضعف مجال مغناطيسك إلى ${d.blastB.toExponential(1)} تسلا.</span>`;
+    h += `</div>`;
+  }
+  if (R.ds && R.ds.hit) {
+    const ds = R.ds, ar = R.areas;
+    h += `<div class="mgbox smbox"><b>دائرة الخطر:</b> 90% من الشظايا الخطرة طاحت داخل دائرة نصف قطرها <b>${k(ds.R90)} كم</b> حول النقطة اللي تحت الاعتراض (ارتفاعه ${k(ds.alt)} كم، يعني نصف القطر ≈ <b>${fmt(ds.R90 / Math.max(ds.alt, 1), 2)} × الارتفاع</b>).`;
+    const parts = ar.map((a, i) => `${a.name}: <b>${ds.per[i]}</b>`).join('، ');
+    h += `<span class="why">الشظايا الخطرة اللي طاحت على مناطق فيها ناس: <b style="color:${ds.onPeople ? 'var(--bad)' : 'var(--ok)'}">${ds.onPeople}</b> (${parts}). وأقرب شظية خطرة للهدف على بعد <b>${k(ds.nearTgt)} كم</b>.</span>`;
+    const sm = P._smart;
+    if (sm && sm.first && sm.best) {
+      if (sm.best.t - sm.first.t > 1) h += `<span class="why"><b>التوقيت الذكي:</b> أبكر وقت ممكن للإطلاق كان الثانية <b>${fmt(sm.first.t, 0)}</b>، وكان بيطيح فيه حوالي <b>${fmt(sm.first.on, 1)}</b> شظية خطرة على الناس. فأخّر الإطلاق <b>${fmt(sm.best.t - sm.first.t, 0)} ثانية</b> للثانية ${fmt(sm.best.t, 0)}، وصار العدد حوالي <b>${fmt(sm.best.on, 1)}</b>، وأقرب شظية للهدف تبقى على بعد ${k(sm.best.nearTgt)} كم. التفاصيل في تبويب «توقيت الاعتراض».</span>`;
+      else h += `<span class="why"><b>التوقيت الذكي:</b> أبكر وقت ممكن (الثانية ${fmt(sm.first.t, 0)}) كان هو الأفضل، لأن دائرة الخطر فيه ما تطيح على ناس. فما احتاج يأخر.</span>`;
+    }
+    h += `</div>`;
+  }
+  if (P._window) {
+    const [a, b] = P._window;
+    h += `<p class="note2">بهذي الظروف، أي إطلاق بين الثانية <b>${fmt(a, 0)}</b> والثانية <b>${fmt(b, 0)}</b> بعد انطلاق الباليستي ينجح فيه الاعتراض. انتِ أطلقتي عند الثانية <b>${fmt(ic.tL, 0)}</b>.</p>`;
+  }
+  return `<div class="plain ${cls}">${h}</div>`;
+}
+
+// تجربة كل الاحتمالات
+const COMBO = ['wind', 'time', 'sensor'];
+let comboRes = null, comboRunning = false;
+function runCombos() {
+  if (comboRunning) { comboRunning = false; return; }
+  document.querySelector('#tabbar button[data-t="all"]').click();
+  const jobs = [];
+  const G = id => SIMPLE.find(g => g.id === id);
+  for (const w of G('wind').o) for (const t of G('time').o) for (const s of G('sensor').o) jobs.push({ ...SEL, wind: w[0], time: t[0], sensor: s[0] });
+  comboRes = []; comboRunning = true; $('#runAll').textContent = 'أوقف';
+  let i = 0;
+  const step = () => {
+    const t0 = performance.now();
+    while (i < jobs.length && comboRunning && performance.now() - t0 < 60) {
+      const sel = jobs[i]; const p = composeSimple(sel);
+      const r = runAll(p, { store: false, aim: p.bm_auto ? aimFor(p) : null });
+      comboRes.push({ sel, hit: r.ic.hit, alt: r.ic.hit ? r.ic.event.iz : null, near: r.st.n ? r.st.near.dDef : null, far: r.st.n ? r.st.far.dDef : null, haz: r.st.haz || 0, n: r.st.n, leak: r.ic.hit ? null : Math.hypot(r.bm.impact.x, r.bm.impact.y) });
+      i++;
+    }
+    $('#allbar').style.width = (i / jobs.length * 100) + '%'; $('#allnote').textContent = `${i} / ${jobs.length}`;
+    renderCombos();
+    if (i < jobs.length && comboRunning) setTimeout(step, 0); else { comboRunning = false; $('#runAll').textContent = 'جرّب كل الاحتمالات'; }
+  };
+  setTimeout(step, 30);
+}
+const lab = (g, o) => SIMPLE.find(x => x.id === g).o.find(x => x[0] === o)[1];
+function renderCombos() {
+  const el = $('#allOut'); if (!comboRes || !comboRes.length) return;
+  const rs = comboRes, hits = rs.filter(r => r.hit);
+  const withF = rs.filter(r => r.near != null);
+  const nearest = withF.reduce((a, b) => b.near < a.near ? b : a, withF[0]);
+  const farthest = withF.reduce((a, b) => b.far > a.far ? b : a, withF[0]);
+  const k = v => fmt(v / 1000, 1);
+  let h = '';
+  if (nearest) h += `<div class="answer"><div class="ans near"><span>أقرب نقطة سقطت فيها شظية بكل الاحتمالات</span><b>${k(nearest.near)} كم</b><span>من الهدف المحمي</span><small>رياح ${lab('wind', nearest.sel.wind)} · إطلاق ${lab('time', nearest.sel.time)} · رادار ${lab('sensor', nearest.sel.sensor)}</small></div>
+    <div class="ans far"><span>أبعد نقطة سقطت فيها شظية بكل الاحتمالات</span><b>${k(farthest.far)} كم</b><span>من الهدف المحمي</span><small>رياح ${lab('wind', farthest.sel.wind)} · إطلاق ${lab('time', farthest.sel.time)} · رادار ${lab('sensor', farthest.sel.sensor)}</small></div></div>`;
+  h += `<p class="note2">نجح الاعتراض في <b>${hits.length}</b> من <b>${rs.length}</b> احتمال. اضغطي على أي سطر عشان تشوفينه يتشغّل.</p>`;
+  h += `<div class="tblwrap"><table class="data combo"><thead><tr><th>الرياح</th><th>وقت الإطلاق</th><th>دقة الرادار</th><th>النتيجة</th><th>ارتفاع الاعتراض</th><th>أقرب شظية للهدف</th><th>أبعد شظية عن الهدف</th><th>شظايا خطرة</th></tr></thead><tbody>`;
+  rs.forEach((r, i) => {
+    h += `<tr data-i="${i}" class="${r === nearest ? 'near' : r === farthest ? 'far' : ''}"><td style="font-family:var(--f-ui)">${lab('wind', r.sel.wind)}</td><td style="font-family:var(--f-ui)">${lab('time', r.sel.time)}</td><td style="font-family:var(--f-ui)">${lab('sensor', r.sel.sensor)}</td>
+      <td style="font-family:var(--f-ui);color:${r.hit ? 'var(--ok)' : 'var(--bad)'}">${r.hit ? 'نجح' : `فشل · سقط على ${k(r.leak)} كم`}</td><td>${r.alt ? k(r.alt) + ' km' : '—'}</td><td>${r.near != null ? k(r.near) + ' km' : '—'}</td><td>${r.far != null ? k(r.far) + ' km' : '—'}</td><td>${r.n ? r.haz + ' / ' + r.n : '—'}</td></tr>`;
+  });
+  h += '</tbody></table></div>';
+  el.innerHTML = h;
+  el.querySelectorAll('tbody tr').forEach(tr => tr.onclick = () => { const r = comboRes[+tr.dataset.i]; SEL = { ...r.sel }; paintChips(); document.querySelector('#tabbar button[data-t="res"]').click(); applySimple(); $('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+
+function initSimple() {
+  document.querySelector('#params').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return; SEL[c.dataset.g] = c.dataset.o; paintChips();
+  });
+  paintChips();
+  $('#go').onclick = () => { applySimple(); $('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('#runAll').onclick = runCombos;
+  $('#runNets').onclick = runNets;
+  $('#runPrec').onclick = runPrec;
+  $('#reset').onclick = () => { SIMPLE.forEach(g => SEL[g.id] = g.d); paintChips(); applySimple(); };
+}
+
+// كم طائرة نحتاج؟
+let netsRes = null, netsRunning = false;
+const NETS_N = [0, 5, 10, 20, 30, 45, 60, 90, 120], NETS_SEEDS = 6;
+function runNets() {
+  if (netsRunning) { netsRunning = false; return; }
+  document.querySelector('#tabbar button[data-t="nets"]').click();
+  const base = { ...P }; const aim = base.bm_auto ? aimFor(base) : null;
+  const jobs = []; for (const n of NETS_N) for (let s = 1; s <= NETS_SEEDS; s++) jobs.push([n, s]);
+  netsRes = NETS_N.map(n => ({ n, hz: 0, hzC: 0, near: [], h5: 0 })); netsRunning = true; $('#runNets').textContent = 'أوقف';
+  let i = 0;
+  const step = () => {
+    const t0 = performance.now();
+    while (i < jobs.length && netsRunning && performance.now() - t0 < 60) {
+      const [n, s] = jobs[i];
+      const r = runAll({ ...base, seed: base.seed * 100 + s, cd_on: n > 0, cd_n: Math.max(1, n) }, { store: false, aim });
+      const o = netsRes[NETS_N.indexOf(n)];
+      if (r.cd) { o.hz += r.cd.hazInZone; o.hzC += r.cd.hazCaught; }
+      o.near.push(r.st.nearHaz ? r.st.nearHaz.dDef : NaN);
+      o.h5 += r.frags.filter(f => f.haz && !f.caught && f.dDef <= 5000).length;
+      i++;
+    }
+    $('#netsbar').style.width = (i / jobs.length * 100) + '%';
+    drawNets();
+    if (i < jobs.length && netsRunning) setTimeout(step, 0); else { netsRunning = false; $('#runNets').textContent = 'احسب'; }
+  };
+  setTimeout(step, 30);
+}
+function drawNets() {
+  const c = $('#netsChart'); const dpr = Math.min(devicePixelRatio, 2); const W = c.clientWidth, H = c.clientHeight; c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  if (!netsRes) { g.fillStyle = css('--muted'); g.font = '13px ' + css('--f-ui'); g.textAlign = 'center'; g.fillText('اضغطي «احسب»', W / 2, H / 2); return; }
+  const pts = netsRes.filter(o => o.near.length === NETS_SEEDS);
+  const L = 50, Rr = 54, T = 18, B = 34, pw = W - L - Rr, ph = H - T - B, nmax = NETS_N[NETS_N.length - 1];
+  const X = n => L + n / nmax * pw, Y = v => T + ph - v / 100 * ph;
+  const h5max = Math.max(1, ...netsRes.map(o => o.h5 / NETS_SEEDS));
+  const Y2 = v => T + ph - v / h5max * ph;
+  g.font = '11px ' + css('--f-num'); g.strokeStyle = css('--line'); g.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) { const y = Y(k * 25); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.fillStyle = css('--ok'); g.textAlign = 'right'; g.fillText(k * 25 + '%', L - 6, y + 4); g.fillStyle = css('--frag'); g.textAlign = 'left'; g.fillText(fmt(h5max * k / 4, 0), L + pw + 6, y + 4); }
+  g.fillStyle = css('--muted'); g.textAlign = 'center'; for (const n of NETS_N) g.fillText(n, X(n), H - 14);
+  const line = (fy, col, vals) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); vals.forEach((v, i) => { const x = X(v[0]), y = fy(v[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.fillStyle = col; vals.forEach(v => { g.beginPath(); g.arc(X(v[0]), fy(v[1]), 3, 0, 7); g.fill(); }); };
+  line(Y, css('--ok'), pts.map(o => [o.n, o.hz ? o.hzC / o.hz * 100 : 0]));
+  line(Y2, css('--frag'), pts.map(o => [o.n, o.h5 / NETS_SEEDS]));
+  g.font = '11.5px ' + css('--f-ui'); g.textAlign = 'right';
+  g.fillStyle = css('--ok'); g.fillText('% من الشظايا الخطرة اللي انمسكت (يسار)', L + pw - 4, T + 12);
+  g.fillStyle = css('--frag'); g.fillText('عدد الشظايا الخطرة اللي طاحت داخل 5 كم من الهدف (يمين)', L + pw - 4, T + 28);
+  g.fillStyle = css('--muted'); g.textAlign = 'center'; g.fillText('عدد الطائرات', L + pw / 2, H - 1);
+  const med = a => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
+  let h = `<div class="tblwrap"><table class="data"><thead><tr><th>عدد الطائرات</th><th>الخطرة اللي انمسكت</th><th>خطرة طاحت داخل 5 كم (متوسط)</th><th>أقرب شظية خطرة للهدف (الوسيط)</th></tr></thead><tbody>`;
+  for (const o of pts) h += `<tr><td>${o.n}</td><td>${o.hz ? fmt(o.hzC / o.hz * 100, 1) + '%' : '—'}</td><td>${fmt(o.h5 / NETS_SEEDS, 1)}</td><td>${fmt(med(o.near) / 1000, 2)} km</td></tr>`;
+  $('#netsOut').innerHTML = h + '</tbody></table></div>';
+}
+
+// الدقة المطلوبة لنقطة الضربة
+const PREC_S = [0.02, 0.05, 0.1, 0.2, 0.3, 0.5], PREC_D = [5, 8, 10, 12, 15];
+let precRunning = false;
+function runPrec() {
+  if (precRunning) { precRunning = false; return; }
+  document.querySelector('#tabbar button[data-t="prec"]').click();
+  const base = { ...P, df_on: true, df_dir: 'auto', ic_he: 0, ic_fuze: 2 }; const aim = base.bm_auto ? aimFor(base) : null;
+  const r0 = base.bm_diam / 2, jobs = []; for (const d of PREC_D) for (const s of PREC_S) jobs.push([d, s]);
+  const res = {}; precRunning = true; $('#runPrec').textContent = 'أوقف'; let i = 0, hitInfo = null;
+  const step = () => {
+    const t0 = performance.now();
+    while (i < jobs.length && precRunning && performance.now() - t0 < 50) {
+      const [d, s] = jobs[i];
+      const r = runAll({ ...base, df_safeDist: d, df_errA: Math.min(45, s / r0 * 180 / Math.PI), df_errV: Math.min(60, s / r0 * 50) }, { store: false, frags: false, aim });
+      if (r.df) { res[d + '_' + s] = r.df.pSafe; hitInfo = r; } else res[d + '_' + s] = null;
+      i++;
+    }
+    $('#precbar').style.width = (i / jobs.length * 100) + '%';
+    drawPrec(res, r0, hitInfo, base);
+    if (i < jobs.length && precRunning) setTimeout(step, 0); else { precRunning = false; $('#runPrec').textContent = 'احسب'; }
+  };
+  setTimeout(step, 30);
+}
+function drawPrec(res, r0, hit, base) {
+  const col = p => p == null ? 'var(--muted)' : p >= 0.9 ? 'var(--ok)' : p >= 0.5 ? 'var(--frag)' : 'var(--bad)';
+  let h = '';
+  if (hit) h += `<p class="note2">الحالة: اعتراض على ارتفاع <b>${fmt(hit.ic.event.iz / 1000, 1)} كم</b>، حارف <b>${fmt(hit.df.mI, 0)} كجم</b>، أقصى دفعة <b>${fmt(hit.df.dvMax, 0)} م/ث</b>، ونصف قطر الصاروخ الباليستي ${fmt(r0 * 100, 0)} سم.</p>`;
+  else if (Object.keys(res).length) h += `<p class="note2" style="color:var(--bad)">الحارف ما أصاب الصاروخ بهالإعدادات. جربي وقت إطلاق ثاني.</p>`;
+  h += `<div class="tblwrap"><table class="data"><thead><tr><th>بُعد المنطقة الخالية</th>${PREC_S.map(s => `<th>دقة ±${fmt(s * 100, 0)} سم</th>`).join('')}<th>الدقة المطلوبة لـ 90%</th></tr></thead><tbody>`;
+  for (const d of PREC_D) {
+    let need = null;
+    for (const s of PREC_S) { const p = res[d + '_' + s]; if (p != null && p >= 0.9) need = s; }
+    h += `<tr><td>${d} km</td>${PREC_S.map(s => { const p = res[d + '_' + s]; return `<td style="color:${col(p)}">${p == null ? '…' : fmt(p * 100, 0) + '%'}</td>`; }).join('')}<td><b>${need ? '±' + fmt(need * 100, 0) + ' سم أو أفضل' : 'ما توصل 90%'}</b></td></tr>`;
+  }
+  h += '</tbody></table></div>';
+  h += `<p class="note2">للمقارنة: الاعتراض بالاصطدام المباشر يكفيه إنه يصيب جسم الصاروخ في أي نقطة (خطأ مسموح بحجم الصاروخ نفسه تقريبًا ±${fmt(r0 * 100, 0)} سم). الحرف يحتاج يختار نقطة محددة على الجسم، وهذا أصعب.</p>`;
+  $('#precOut').innerHTML = h;
+}
+
+// رسم تبويب توقيت الاعتراض
+function drawTiming() {
+  const c = $('#timingChart'); if (!c) return;
+  const dpr = Math.min(devicePixelRatio, 2), W = c.clientWidth, H = c.clientHeight; if (!W) return;
+  c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const sm = P._smart;
+  if (!sm || !sm.rows || !sm.rows.length) { g.fillStyle = css('--muted'); g.font = '13px ' + css('--f-ui'); g.textAlign = 'center'; g.fillText('اختاري «ذكي» في وقت الإطلاق واضغطي «طبّق وشغّل»', W / 2, H / 2); $('#timingOut').innerHTML = ''; return; }
+  const rows = sm.rows, t0 = rows[0].t, t1 = rows[rows.length - 1].t;
+  const L = 48, Rr = 56, T = 40, B = 34, pw = W - L - Rr, ph = H - T - B;
+  const onMax = Math.max(1, ...rows.map(r => r.on)), dMax = Math.max(1, ...rows.map(r => r.nearTgt)) / 1000 * 1.1;
+  const X = t => L + (t1 > t0 ? (t - t0) / (t1 - t0) : 0.5) * pw, Y = v => T + ph - v / onMax * ph, Y2 = v => T + ph - v / dMax * ph;
+  g.font = '11px ' + css('--f-num'); g.strokeStyle = css('--line'); g.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) { const y = T + ph - k / 4 * ph; g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+    g.fillStyle = css('--bad'); g.textAlign = 'right'; g.fillText(fmt(onMax * k / 4, 0), L - 6, y + 4);
+    g.fillStyle = css('--accent'); g.textAlign = 'left'; g.fillText(fmt(dMax * k / 4, 0) + ' km', L + pw + 6, y + 4); }
+  const bw = Math.max(4, pw / rows.length * 0.6);
+  rows.forEach(r => { g.fillStyle = css('--bad'); const y = Y(r.on); g.fillRect(X(r.t) - bw / 2, y, bw, T + ph - y); });
+  g.strokeStyle = css('--accent'); g.lineWidth = 2; g.beginPath(); rows.forEach((r, i) => { const x = X(r.t), y = Y2(r.nearTgt / 1000); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  g.fillStyle = css('--muted'); g.textAlign = 'center'; rows.forEach((r, i) => { if (i % 2 === 0) g.fillText(fmt(r.t, 0) + 's', X(r.t), H - 14); });
+  if (sm.best) { g.strokeStyle = css('--ok'); g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(sm.best.t), T - 6); g.lineTo(X(sm.best.t), T + ph); g.stroke(); }
+  g.font = '12px ' + css('--f-ui'); g.textAlign = 'right';
+  g.fillStyle = css('--bad'); g.fillText('■ شظايا خطرة طاحت على الناس (يسار)', W - 8, 14);
+  g.fillStyle = css('--accent'); g.fillText('— أقرب شظية خطرة للهدف (يمين)', W - 8, 30);
+  g.fillStyle = css('--ok'); g.textAlign = 'left'; g.fillText('| الوقت المختار', 8, 14);
+  let h = `<div class="tblwrap"><table class="data"><thead><tr><th>ثانية الإطلاق</th><th>ارتفاع الاعتراض</th><th>نصف قطر دائرة الخطر</th><th>شظايا خطرة على الناس</th><th>أقرب شظية خطرة للهدف</th></tr></thead><tbody>`;
+  rows.forEach(r => { h += `<tr class="${r === sm.best ? 'near' : ''}"><td>${fmt(r.t, 0)}</td><td>${fmt(r.alt / 1000, 1)} km</td><td>${fmt(r.R90 / 1000, 1)} km</td><td style="color:${r.on ? 'var(--bad)' : 'var(--ok)'}">${fmt(r.on, 1)}</td><td>${fmt(r.nearTgt / 1000, 1)} km</td></tr>`; });
+  $('#timingOut').innerHTML = h + '</tbody></table></div><p class="note2">الصف المظلل بالأخضر هو الوقت اللي اختاره التوقيت الذكي. كل رقم متوسط تجربتين بتوزيع شظايا مختلف.</p>';
+}
+init();
+</script>
+</body></html>
